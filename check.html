@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install check</title><link rel="manifest" href="./manifest.webmanifest">
+<style>body{font:15px/1.5 system-ui,sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:16px;word-break:break-all}li{margin-bottom:6px}button{font-size:16px;padding:12px 18px;border:0;border-radius:10px;background:#059669;color:#fff}button:disabled{opacity:.4}</style></head>
+<body><h2>Install check</h2><ul id="out"></ul><button id="btn" disabled>Install app</button>
+<script src="./version.js"></script>
+<script>
+const out = document.getElementById('out'), btn = document.getElementById('btn');
+const add = (ok, text) => { const li = document.createElement('li'); li.textContent = (ok === null ? 'INFO ' : ok ? 'OK ' : 'FAIL ') + text; out.appendChild(li); };
+let prompt = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; btn.disabled = false; add(true, 'Chrome says this app can be installed'); });
+addEventListener('appinstalled', () => add(true, 'Chrome reports the app as installed'));
+btn.onclick = async () => { if (!prompt) return; prompt.prompt(); const r = await prompt.userChoice; add(null, 'Install choice: ' + r.outcome); btn.disabled = true; prompt = null; };
+(async () => {
+  add(null, 'Version ' + self.APP_VERSION);
+  add(null, 'Address: ' + location.href);
+  add(null, 'Browser: ' + navigator.userAgent);
+  add(isSecureContext && location.protocol.startsWith('http'), 'Secure address (HTTPS)');
+  try {
+    const r = await fetch('./manifest.webmanifest', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const m = await r.json(); add(true, 'Manifest loads');
+    for (const i of m.icons) {
+      await new Promise((done) => { const img = new Image(); img.onload = () => { add(true, 'Icon ' + i.src); done(); }; img.onerror = () => { add(false, 'Icon missing ' + i.src); done(); }; img.src = i.src; });
+    }
+  } catch (e) { add(false, 'Manifest: ' + e.message); }
+  if (!('serviceWorker' in navigator)) add(false, 'Service worker not supported here');
+  else try {
+    await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+    await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('not ready after 15s (a file in sw.js may be missing)')), 15000))]);
+    add(true, 'Service worker active');
+  } catch (e) { add(false, 'Service worker: ' + e.message); }
+  setTimeout(() => { if (!prompt) add(null, 'No install offer from Chrome yet. It may already be installed, or the browser does not allow it.'); }, 8000);
+})();
+</script></body></html>

@@ -11,6 +11,9 @@ Local test: `python3 -m http.server 8000`, then open http://localhost:8000
 - iPhone (Safari): Share > Add to Home Screen
 - Android (Chrome): menu > Install app / Add to Home screen
 
+## Cannot install?
+Open `check.html` on the phone (add it to the end of your app address).
+
 ## Release a new version
 1. Edit your files.
 2. Change the number in `version.js` (e.g. 1.0.0 -> 1.0.1).
