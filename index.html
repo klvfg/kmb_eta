@@ -548,7 +548,9 @@
 
     function setupPWA() {
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=3', { scope: './' }).then(reg => {
+          if (reg && reg.update) reg.update();
+        }).catch(() => {});
       }
       window.addEventListener('beforeinstallprompt', e => {
         e.preventDefault();
