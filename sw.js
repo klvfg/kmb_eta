@@ -1,13 +1,10 @@
-const CACHE_NAME = 'kmb-eta-pwa-v2';
-const APP_SHELL_ASSETS = [
-  './',
-  <textarea id="tpl-sw" hidden>const CACHE_NAME = 'kmb-eta-pwa-v5';
+const CACHE_NAME = 'kmb-eta-pwa-v6';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icons/icon-192.svg',
-  './icons/icon-512.svg'
+  './icons/icon-192.png',
+  './icons/icon-512.png'
 ];
 
 self.addEventListener('install', event => {
@@ -29,6 +26,7 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
   const reqUrl = new URL(event.request.url);
   if (reqUrl.hostname === 'data.etabus.gov.hk') {
     event.respondWith(
