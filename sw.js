@@ -1,7 +1,7 @@
 const CACHE_NAME = 'kmb-eta-pwa-v2';
 const APP_SHELL_ASSETS = [
   './',
-  <textarea id="tpl-sw" hidden>const CACHE_NAME = 'kmb-eta-pwa-v4';
+  <textarea id="tpl-sw" hidden>const CACHE_NAME = 'kmb-eta-pwa-v5';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',

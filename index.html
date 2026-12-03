@@ -559,8 +559,8 @@
 
     function setupPWA() {
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js?v=3', { scope: './' }).then(reg => {
-          if (reg && reg.update) reg.update();
+        navigator.serviceWorker.getRegistrations().then(regs => {
+          regs.forEach(r => r.unregister());
         }).catch(() => {});
       }
       window.addEventListener('beforeinstallprompt', e => {
@@ -1425,7 +1425,11 @@
       return String(str).replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"').replace(/'/g, ''');
     }
 
-    window.addEventListener('DOMContentLoaded', initApp);
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
   </script>
 </body>
 </html>
