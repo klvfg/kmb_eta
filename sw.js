@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kmb-eta-pwa-v1';
+const CACHE_NAME = 'kmb-eta-pwa-v2';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -27,14 +27,12 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const reqUrl = new URL(event.request.url);
-
   if (reqUrl.hostname === 'data.etabus.gov.hk') {
     event.respondWith(
       fetch(event.request).catch(() => caches.match(event.request))
     );
     return;
   }
-
   if (reqUrl.origin === self.location.origin) {
     event.respondWith(
       caches.match(event.request).then(cached => {
@@ -47,7 +45,6 @@ self.addEventListener('fetch', event => {
             return networkRes;
           })
           .catch(() => cached);
-
         return cached || networkFetch;
       })
     );

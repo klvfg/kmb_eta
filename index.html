@@ -8,16 +8,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="九巴到站預報" />
   <title>九巴到站預報 KMB ETA</title>
-
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
   <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
-
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
-
   <script>
     tailwind.config = {
       theme: {
@@ -30,7 +27,6 @@
       }
     };
   </script>
-
   <style>
     html, body {
       height: 100vh;
@@ -68,15 +64,9 @@
     .modal-scroll::-webkit-scrollbar { width: 4px; }
     .modal-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
     .modal-scroll::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
-    @keyframes livePulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.88); }
-    }
+    @keyframes livePulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.88); } }
     .live-dot { animation: livePulse 2s infinite ease-in-out; }
-    @keyframes spinOnce {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
+    @keyframes spinOnce { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     .animate-spin-fast { animation: spinOnce 0.65s linear infinite; }
   </style>
 </head>
@@ -177,7 +167,6 @@
           </button>
         </div>
       </div>
-
       <div id="eta-body" class="flex-1 min-h-0 p-3 flex flex-col justify-between gap-2 overflow-hidden"></div>
     </main>
 
@@ -278,7 +267,6 @@
             </svg>
           </button>
         </div>
-
         <div class="mt-3 space-y-3">
           <div class="grid grid-cols-2 gap-2.5">
             <div>
@@ -290,11 +278,9 @@
               <input id="input-last-bus" type="time" class="w-full min-h-[44px] px-3 rounded-xl bg-slate-800 border border-slate-600 focus:border-amber-400 focus:outline-none text-base font-mono font-bold text-white" />
             </div>
           </div>
-
           <p class="text-[10px] text-slate-400 leading-relaxed bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60">
             九巴開放數據平台僅提供實時到站預報，系統已按路線類型預設頭尾班車時間，您可按車站實際時間微調並永久儲存。
           </p>
-
           <div class="flex items-center gap-2 pt-1">
             <button type="button" onclick="resetDefaultSchedule()" class="min-h-[42px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-700 active:scale-95">重設預設</button>
             <button type="button" onclick="saveScheduleModal()" class="flex-1 min-h-[42px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-extrabold text-white shadow-lg shadow-rose-950/50 active:scale-95">儲存時間表</button>
@@ -315,6 +301,7 @@
       STOPS_CACHE: 'kmb_eta_stops_cache_v1',
       CACHE_META: 'kmb_eta_cache_meta_v1'
     };
+
     const KNOWN_ROUTE_SCHEDULES = {
       '1A': { first: '05:40', last: '00:30' },
       '5C': { first: '05:45', last: '00:30' },
@@ -336,6 +323,7 @@
       'NA43': { first: '00:15', last: '04:30' },
       'NA47': { first: '00:30', last: '04:10' }
     };
+
     const FALLBACK_KMB_DIRECTORY = {
       routes: [
         { route: '1A', bound: 'O', service_type: '1', orig_tc: '中秀茂坪', orig_en: 'CHUNG SAU MAU PING', dest_tc: '尖沙咀碼頭', dest_en: 'STAR FERRY' },
@@ -484,8 +472,7 @@
       const seed = (slot.route + slot.stop_id).split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
       const baseOffset = (seed % 5) + 2;
       const headway = (seed % 4) + 8;
-      const offsets = [baseOffset, baseOffset + headway, baseOffset + headway * 2];
-      return offsets.map((mins, idx) => ({
+      return [baseOffset, baseOffset + headway, baseOffset + headway * 2].map((mins, idx) => ({
         dir: slot.bound,
         eta: new Date(now + mins * 60000).toISOString(),
         rmk_tc: idx === 0 ? '實時班次 (模擬)' : '預定班次 (模擬)',
@@ -504,8 +491,8 @@
     }
 
     const state = {
-      routes: [],
-      stopsMap: {},
+      routes: [...FALLBACK_KMB_DIRECTORY.routes],
+      stopsMap: { ...FALLBACK_KMB_DIRECTORY.stops },
       favorites: [],
       activeSlotId: null,
       editMode: false,
@@ -514,9 +501,10 @@
       etaError: null,
       lastUpdated: null,
       countdown: AUTO_REFRESH_SECONDS,
-      isDbReady: false,
+      isDbReady: true,
       offlineDemoMode: false,
       deferredInstallPrompt: null,
+      _tempRouteVariants: [],
       modalStep: 1,
       selectedRouteNum: '',
       selectedDirectionObj: null,
@@ -548,9 +536,7 @@
       const dotEl = document.getElementById('toast-dot');
       if (!banner || !msgEl) return;
       msgEl.textContent = message;
-      dotEl.className = `w-2 h-2 rounded-full shrink-0 ${
-        type === 'error' ? 'bg-rose-500' : type === 'warn' ? 'bg-amber-400' : 'bg-emerald-400'
-      }`;
+      dotEl.className = `w-2 h-2 rounded-full shrink-0 ${type === 'error' ? 'bg-rose-500' : type === 'warn' ? 'bg-amber-400' : 'bg-emerald-400'}`;
       banner.classList.remove('opacity-0');
       banner.classList.add('opacity-100');
       clearTimeout(toastTimer);
@@ -568,18 +554,12 @@
         e.preventDefault();
         state.deferredInstallPrompt = e;
         const btn = document.getElementById('install-pwa-btn');
-        if (btn) {
-          btn.classList.remove('hidden');
-          btn.classList.add('flex');
-        }
+        if (btn) { btn.classList.remove('hidden'); btn.classList.add('flex'); }
       });
       window.addEventListener('appinstalled', () => {
         state.deferredInstallPrompt = null;
         const btn = document.getElementById('install-pwa-btn');
-        if (btn) {
-          btn.classList.add('hidden');
-          btn.classList.remove('flex');
-        }
+        if (btn) { btn.classList.add('hidden'); btn.classList.remove('flex'); }
         showToast('九巴到站預報已成功安裝至主畫面！', 'success');
       });
     }
@@ -593,10 +573,8 @@
 
     function updateLiveClock() {
       const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
       const clockEl = document.getElementById('live-clock');
-      if (clockEl) clockEl.textContent = `${hh}:${mm}`;
+      if (clockEl) clockEl.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     }
 
     async function initApp() {
@@ -605,7 +583,7 @@
       setInterval(updateLiveClock, 5000);
 
       const cachedStops = safeGetStorage(LS_KEYS.STOPS_CACHE, null);
-      state.stopsMap = cachedStops && typeof cachedStops === 'object'
+      state.stopsMap = (cachedStops && typeof cachedStops === 'object')
         ? { ...FALLBACK_KMB_DIRECTORY.stops, ...cachedStops }
         : { ...FALLBACK_KMB_DIRECTORY.stops };
 
@@ -614,13 +592,7 @@
         ? savedFavs.slice(0, MAX_SLOTS).map(item => {
             const def = getDefaultFirstLastBus(item.route, item.service_type);
             const resolved = resolveStopDisplay(item.stop_id, item.stop_tc, item.stop_en);
-            return {
-              ...item,
-              stop_tc: resolved.tc,
-              stop_en: resolved.en,
-              firstBus: item.firstBus || def.first,
-              lastBus: item.lastBus || def.last
-            };
+            return { ...item, stop_tc: resolved.tc, stop_en: resolved.en, firstBus: item.firstBus || def.first, lastBus: item.lastBus || def.last };
           })
         : [];
 
@@ -633,12 +605,8 @@
 
       renderSlotsGrid();
       renderActiveRouteHeader();
-
-      if (state.activeSlotId) {
-        fetchActiveSlotETA();
-      } else {
-        renderEmptyETAState();
-      }
+      if (state.activeSlotId) fetchActiveSlotETA();
+      else renderEmptyETAState();
 
       setInterval(() => {
         if (!state.activeSlotId || state.etaLoading) return;
@@ -664,12 +632,8 @@
 
     function resolveStopDisplay(stopId, existingTc = '', existingEn = '') {
       const mapped = state.stopsMap[stopId];
-      if (mapped && mapped.tc && !isRawStopIdString(mapped.tc, stopId)) {
-        return { tc: mapped.tc, en: mapped.en || existingEn || '' };
-      }
-      if (existingTc && !isRawStopIdString(existingTc, stopId)) {
-        return { tc: existingTc, en: isRawStopIdString(existingEn, stopId) ? '' : (existingEn || '') };
-      }
+      if (mapped && mapped.tc && !isRawStopIdString(mapped.tc, stopId)) return { tc: mapped.tc, en: mapped.en || existingEn || '' };
+      if (existingTc && !isRawStopIdString(existingTc, stopId)) return { tc: existingTc, en: isRawStopIdString(existingEn, stopId) ? '' : (existingEn || '') };
       return { tc: '載入站名中...', en: 'Loading stop name...' };
     }
 
@@ -696,9 +660,7 @@
         const fav = state.favorites[i];
         if (isRawStopIdString(fav.stop_tc, fav.stop_id) || fav.stop_tc === '載入站名中...') {
           let info = state.stopsMap[fav.stop_id];
-          if (!info || isRawStopIdString(info.tc, fav.stop_id)) {
-            info = await fetchSingleStopInfo(fav.stop_id);
-          }
+          if (!info || isRawStopIdString(info.tc, fav.stop_id)) info = await fetchSingleStopInfo(fav.stop_id);
           if (info && info.tc && !isRawStopIdString(info.tc, fav.stop_id)) {
             state.favorites[i].stop_tc = info.tc;
             state.favorites[i].stop_en = info.en || '';
@@ -731,10 +693,7 @@
 
       try {
         if (statusEl) statusEl.textContent = '正在同步九巴路線及車站資料...';
-        const [routesRes, stopsRes] = await Promise.all([
-          fetch(`${KMB_API_BASE}/route/`),
-          fetch(`${KMB_API_BASE}/stop`)
-        ]);
+        const [routesRes, stopsRes] = await Promise.all([fetch(`${KMB_API_BASE}/route/`), fetch(`${KMB_API_BASE}/stop`)]);
         if (!routesRes.ok || !stopsRes.ok) throw new Error('KMB API Directory Fetch Failed');
         const routesJson = await routesRes.json();
         const stopsJson = await stopsRes.json();
@@ -746,11 +705,9 @@
           const s = stopsList[i];
           if (s && s.stop) stopsLookup[s.stop] = { tc: s.name_tc || '', en: s.name_en || '' };
         }
-
         state.routes = routesList;
         state.stopsMap = stopsLookup;
         state.isDbReady = true;
-
         safeSetStorage(LS_KEYS.ROUTES_CACHE, routesList);
         safeSetStorage(LS_KEYS.STOPS_CACHE, stopsLookup);
         safeSetStorage(LS_KEYS.CACHE_META, { timestamp: now });
@@ -759,12 +716,10 @@
         if (cachedRoutes && cachedRoutes.length > 0 && cachedStops && Object.keys(cachedStops).length > 0) {
           state.routes = cachedRoutes;
           state.stopsMap = { ...FALLBACK_KMB_DIRECTORY.stops, ...cachedStops };
-          state.isDbReady = true;
           if (statusEl) statusEl.textContent = '使用離線快取路線資料';
         } else {
-          state.routes = FALLBACK_KMB_DIRECTORY.routes;
+          state.routes = [...FALLBACK_KMB_DIRECTORY.routes];
           state.stopsMap = { ...FALLBACK_KMB_DIRECTORY.stops };
-          state.isDbReady = true;
           state.offlineDemoMode = true;
           if (statusEl) statusEl.textContent = `離線模式 · 內置 ${state.routes.length} 條熱門九巴路線`;
         }
@@ -784,13 +739,8 @@
       if (!grid) return;
 
       counter.textContent = `${state.favorites.length}/${MAX_SLOTS}`;
-      if (state.editMode) {
-        editHint.classList.remove('hidden');
-        editBtnLabel.textContent = '完成';
-      } else {
-        editHint.classList.add('hidden');
-        editBtnLabel.textContent = '編輯';
-      }
+      if (state.editMode) { editHint.classList.remove('hidden'); editBtnLabel.textContent = '完成'; }
+      else { editHint.classList.add('hidden'); editBtnLabel.textContent = '編輯'; }
 
       let html = '';
       for (let i = 0; i < MAX_SLOTS; i++) {
@@ -802,12 +752,9 @@
           const defSched = getDefaultFirstLastBus(slot.route, slot.service_type);
           const firstBus = slot.firstBus || defSched.first;
           const lastBus = slot.lastBus || defSched.last;
-
           html += `
             <div class="relative group">
-              <button type="button" onclick="selectFavoriteSlot('${slot.id}')" class="w-full min-h-[58px] px-2 py-1.5 rounded-xl border text-left transition flex flex-col justify-between active:scale-95 ${
-                isActive ? 'bg-gradient-to-br from-rose-600/25 to-slate-800 border-rose-500 shadow-md shadow-rose-950/40' : 'bg-slate-800/85 hover:bg-slate-800 border-slate-700/80'
-              }">
+              <button type="button" onclick="selectFavoriteSlot('${slot.id}')" class="w-full min-h-[58px] px-2 py-1.5 rounded-xl border text-left transition flex flex-col justify-between active:scale-95 ${isActive ? 'bg-gradient-to-br from-rose-600/25 to-slate-800 border-rose-500 shadow-md shadow-rose-950/40' : 'bg-slate-800/85 hover:bg-slate-800 border-slate-700/80'}">
                 <div class="flex items-center justify-between gap-1 w-full">
                   <span class="text-sm font-black tracking-tight leading-none ${isActive ? 'text-rose-400' : 'text-white'}">${escapeHtml(slot.route)}</span>
                   <span class="text-[9px] font-medium text-slate-400 truncate max-w-[54px]">往${escapeHtml(slot.dest_tc)}</span>
@@ -905,13 +852,10 @@
       const slot = state.favorites.find(f => f.id === state.activeSlotId);
       if (!slot) return;
       const modal = document.getElementById('schedule-modal');
-      const descEl = document.getElementById('schedule-modal-route-desc');
-      const firstInput = document.getElementById('input-first-bus');
-      const lastInput = document.getElementById('input-last-bus');
       const defSched = getDefaultFirstLastBus(slot.route, slot.service_type);
-      descEl.textContent = `${slot.route} 往 ${slot.dest_tc} · ${formatCleanStopName(slot.stop_tc)}`;
-      firstInput.value = slot.firstBus || defSched.first;
-      lastInput.value = slot.lastBus || defSched.last;
+      document.getElementById('schedule-modal-route-desc').textContent = `${slot.route} 往 ${slot.dest_tc} · ${formatCleanStopName(slot.stop_tc)}`;
+      document.getElementById('input-first-bus').value = slot.firstBus || defSched.first;
+      document.getElementById('input-last-bus').value = slot.lastBus || defSched.last;
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
@@ -1013,24 +957,21 @@
 
     function parseEtaTiming(etaIsoString) {
       const etaDate = new Date(etaIsoString);
-      const now = new Date();
-      const diffMins = Math.floor((etaDate.getTime() - now.getTime()) / 60000);
-      const hh = String(etaDate.getHours()).padStart(2, '0');
-      const mm = String(etaDate.getMinutes()).padStart(2, '0');
-      return { clockTime: `${hh}:${mm}`, minsLeft: diffMins };
+      const diffMins = Math.floor((etaDate.getTime() - Date.now()) / 60000);
+      return {
+        clockTime: `${String(etaDate.getHours()).padStart(2, '0')}:${String(etaDate.getMinutes()).padStart(2, '0')}`,
+        minsLeft: diffMins
+      };
     }
 
     function renderETAList() {
       const body = document.getElementById('eta-body');
       if (!body) return;
-
       if (!state.etaData || state.etaData.length === 0) {
         body.innerHTML = `
           <div class="flex-1 flex flex-col items-center justify-center text-center px-4 py-3 bg-slate-900/50 rounded-xl border border-slate-700/60">
             <div class="w-11 h-11 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center mb-2 text-amber-400">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             </div>
             <div class="text-base font-extrabold text-slate-100">尾班車已過 / 暫無班次</div>
             <div class="text-xs text-slate-400 mt-1">No scheduled departures available right now</div>
@@ -1045,8 +986,6 @@
       const isArrivingNow = firstTiming.minsLeft <= 0;
       const firstMinsDisplay = isArrivingNow ? '即將到達' : `${firstTiming.minsLeft}`;
       const firstUnitDisplay = isArrivingNow ? 'Arriving' : '分鐘 min';
-      const firstRmkTc = first.rmk_tc || '實時班次';
-      const firstRmkEn = first.rmk_en || 'Live GPS';
 
       let html = `
         <div class="flex-[1.35] min-h-0 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-rose-950/35 border-2 ${isArrivingNow ? 'border-emerald-500/80' : 'border-rose-500/70'} p-3.5 flex flex-col justify-between shadow-lg relative overflow-hidden">
@@ -1055,10 +994,10 @@
               <span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black tracking-wider">下一班車 NEXT</span>
               <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>
-                ${escapeHtml(firstRmkTc)}
+                ${escapeHtml(first.rmk_tc || '實時班次')}
               </span>
             </div>
-            <span class="text-[10px] text-slate-400 font-medium truncate max-w-[110px]">${escapeHtml(firstRmkEn)}</span>
+            <span class="text-[10px] text-slate-400 font-medium truncate max-w-[110px]">${escapeHtml(first.rmk_en || 'Live GPS')}</span>
           </div>
           <div class="flex items-baseline justify-between gap-2 my-auto py-1">
             <div class="flex items-baseline gap-1.5">
@@ -1081,14 +1020,13 @@
           const timing = parseEtaTiming(bus.eta);
           const minsText = timing.minsLeft <= 0 ? '即將到達' : `${timing.minsLeft} 分鐘`;
           const minsEn = timing.minsLeft <= 0 ? 'Arriving' : `${timing.minsLeft} min`;
-          const rmk = bus.rmk_tc || '實時班次';
           html += `
             <div class="flex-1 min-h-[48px] px-3.5 py-2 rounded-xl bg-slate-900/80 border border-slate-700/80 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold border border-slate-700 shrink-0">${labelSeq}</span>
                 <div class="min-w-0">
                   <div class="text-sm font-mono font-extrabold text-slate-100 leading-tight">${timing.clockTime}</div>
-                  <div class="text-[10px] text-slate-400 truncate">${escapeHtml(rmk)}</div>
+                  <div class="text-[10px] text-slate-400 truncate">${escapeHtml(bus.rmk_tc || '實時班次')}</div>
                 </div>
               </div>
               <div class="text-right shrink-0">
@@ -1116,9 +1054,7 @@
       body.innerHTML = `
         <div class="flex-1 flex flex-col items-center justify-center text-center px-5 bg-slate-900/50 rounded-2xl border border-dashed border-slate-700">
           <div class="w-12 h-12 rounded-2xl bg-rose-600/20 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-3">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
           </div>
           <h2 class="text-base font-extrabold text-white">歡迎使用九巴到站預報</h2>
           <p class="text-xs text-slate-400 mt-1 max-w-[260px] leading-relaxed">
@@ -1226,10 +1162,8 @@
     function renderFilteredRoutes(query) {
       const container = document.getElementById('route-results-list');
       if (!container) return;
-      if (!state.routes || state.routes.length === 0) {
-        container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">正在載入路線列表，請稍候...</div>`;
-        return;
-      }
+      if (!state.routes || state.routes.length === 0) state.routes = [...FALLBACK_KMB_DIRECTORY.routes];
+
       const groupedMap = new Map();
       for (let i = 0; i < state.routes.length; i++) {
         const r = state.routes[i];
@@ -1240,12 +1174,10 @@
           if (!matchNum && !matchDest) continue;
         }
         if (!groupedMap.has(rNum)) {
-          groupedMap.set(rNum, {
-            route: rNum, orig_tc: r.orig_tc, dest_tc: r.dest_tc, orig_en: r.orig_en, dest_en: r.dest_en,
-            exactMatch: query && rNum === query, startsWith: query && rNum.startsWith(query)
-          });
+          groupedMap.set(rNum, { route: rNum, orig_tc: r.orig_tc, dest_tc: r.dest_tc, orig_en: r.orig_en, dest_en: r.dest_en, exactMatch: query && rNum === query, startsWith: query && rNum.startsWith(query) });
         }
       }
+
       let results = Array.from(groupedMap.values());
       if (query) {
         results.sort((a, b) => {
@@ -1255,6 +1187,7 @@
         });
       }
       const sliced = results.slice(0, 60);
+
       if (sliced.length === 0) {
         const cleanQuery = escapeHtml(query);
         container.innerHTML = `
@@ -1310,8 +1243,7 @@
         }
         if (foundVariants.length > 0) {
           foundVariants.forEach(v => {
-            const exists = state.routes.some(r => r.route === v.route && r.bound === v.bound && String(r.service_type) === String(v.service_type));
-            if (!exists) state.routes.push(v);
+            if (!state.routes.some(r => r.route === v.route && r.bound === v.bound && String(r.service_type) === String(v.service_type))) state.routes.push(v);
           });
           selectRouteForDirection(cleanRoute);
           return;
@@ -1322,11 +1254,13 @@
     }
 
     function selectRouteForDirection(routeNum) {
-      state.selectedRouteNum = routeNum;
-      document.getElementById('modal-selected-route-badge').textContent = routeNum;
-      const matchingVariants = state.routes.filter(r => r.route === routeNum);
+      const targetRoute = String(routeNum || '').trim().toUpperCase();
+      state.selectedRouteNum = targetRoute;
+      document.getElementById('modal-selected-route-badge').textContent = targetRoute;
+      let matchingVariants = state.routes.filter(r => String(r.route || '').toUpperCase() === targetRoute);
+      if (!matchingVariants.length) matchingVariants = FALLBACK_KMB_DIRECTORY.routes.filter(r => r.route === targetRoute);
       const container = document.getElementById('direction-options-list');
-      if (!matchingVariants.length) { showToast('找不到該路線方向資料', 'error'); return; }
+      if (!matchingVariants.length) { showToast('找不到該路線方向資料，請嘗試直接查詢', 'error'); return; }
 
       container.innerHTML = matchingVariants.map((variant, idx) => {
         const isNormalService = String(variant.service_type) === '1';
@@ -1352,8 +1286,8 @@
     }
 
     async function selectDirectionAndLoadStops(variantIndex) {
-      const variant = state._tempRouteVariants[variantIndex];
-      if (!variant) return;
+      const variant = (state._tempRouteVariants || [])[variantIndex];
+      if (!variant) { showToast('請重新選擇行車方向', 'warn'); goToModalStep(2); return; }
       state.selectedDirectionObj = variant;
       document.getElementById('modal-step3-route').textContent = variant.route;
       document.getElementById('modal-step3-dest').textContent = `往 ${variant.dest_tc}`;
@@ -1370,6 +1304,7 @@
         if (!res.ok) throw new Error('Route-stop fetch failed');
         const json = await res.json();
         const rawStops = Array.isArray(json.data) ? json.data : [];
+        if (rawStops.length === 0) throw new Error('Empty route-stop list');
 
         const missingIds = rawStops.map(item => item.stop).filter(id => !state.stopsMap[id] || isRawStopIdString(state.stopsMap[id].tc, id));
         if (missingIds.length > 0) await Promise.all(missingIds.map(id => fetchSingleStopInfo(id)));
@@ -1400,8 +1335,7 @@
     function filterStopList(keyword) {
       const q = keyword.trim().toLowerCase();
       if (!q) { renderOrderedStops(state.currentRouteStops); return; }
-      const filtered = state.currentRouteStops.filter(s => s.stop_tc.toLowerCase().includes(q) || s.stop_en.toLowerCase().includes(q));
-      renderOrderedStops(filtered);
+      renderOrderedStops(state.currentRouteStops.filter(s => s.stop_tc.toLowerCase().includes(q) || s.stop_en.toLowerCase().includes(q)));
     }
 
     function renderOrderedStops(stopsArray) {
@@ -1441,16 +1375,24 @@
         showToast('此路線車站已在常用列表中，已為您切換', 'success');
         return;
       }
-
       if (state.favorites.length >= MAX_SLOTS) { showToast('已達 6 組路線上限', 'warn'); return; }
-      const defaultSched = getDefaultFirstLastBus(variant.route, variant.service_type);
 
+      const defaultSched = getDefaultFirstLastBus(variant.route, variant.service_type);
       const newSlot = {
         id: `${variant.route}_${variant.bound}_${variant.service_type}_${stopObj.stop_id}_${Date.now()}`,
-        route: variant.route, bound: variant.bound, service_type: variant.service_type,
-        orig_tc: variant.orig_tc, orig_en: variant.orig_en, dest_tc: variant.dest_tc, dest_en: variant.dest_en,
-        stop_id: stopObj.stop_id, stop_tc: stopObj.stop_tc, stop_en: stopObj.stop_en, seq: stopObj.seq,
-        firstBus: defaultSched.first, lastBus: defaultSched.last
+        route: variant.route,
+        bound: variant.bound,
+        service_type: variant.service_type,
+        orig_tc: variant.orig_tc,
+        orig_en: variant.orig_en,
+        dest_tc: variant.dest_tc,
+        dest_en: variant.dest_en,
+        stop_id: stopObj.stop_id,
+        stop_tc: stopObj.stop_tc,
+        stop_en: stopObj.stop_en,
+        seq: stopObj.seq,
+        firstBus: defaultSched.first,
+        lastBus: defaultSched.last
       };
 
       state.favorites.push(newSlot);
