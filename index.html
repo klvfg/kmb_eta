@@ -6,30 +6,24 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="九巴到站預報" />
   <title>九巴到站預報 KMB ETA</title>
+
+  <!-- PWA -->
+  <meta name="description" content="九巴 / 龍運實時到站預報 KMB ETA" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="九巴ETA" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+
+  <!-- Inter + Noto Sans TC Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
-          }
-        }
-      }
-    };
-  </script>
+
   <style>
+    /* Strict 100dvh non-scrollable mobile viewport lock */
     html, body {
-      height: 100vh;
       height: 100dvh;
       max-height: 100dvh;
       width: 100%;
@@ -42,8 +36,9 @@
       -webkit-tap-highlight-color: transparent;
       user-select: none;
     }
+
+    /* Safe area insets & touch manipulation */
     .app-shell {
-      height: 100vh;
       height: 100dvh;
       max-height: 100dvh;
       max-width: 480px;
@@ -59,21 +54,59 @@
       position: relative;
       overflow: hidden;
     }
-    * { touch-action: manipulation; box-sizing: border-box; }
-    .min-h-0 { min-height: 0 !important; }
-    .modal-scroll::-webkit-scrollbar { width: 4px; }
-    .modal-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
-    .modal-scroll::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
-    @keyframes livePulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.88); } }
-    .live-dot { animation: livePulse 2s infinite ease-in-out; }
-    @keyframes spinOnce { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    .animate-spin-fast { animation: spinOnce 0.65s linear infinite; }
+
+    * {
+      touch-action: manipulation;
+      box-sizing: border-box;
+    }
+
+    /* Ensure flex/grid children never blow out height */
+    .min-h-0 {
+      min-height: 0 !important;
+    }
+
+    /* Custom subtle scrollbar ONLY inside modal lists */
+    .modal-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .modal-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    .modal-scroll::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 9999px;
+    }
+
+    /* Subtle pulse animation for live indicator */
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.88); }
+    }
+    .live-dot {
+      animation: livePulse 2s infinite ease-in-out;
+    }
+
+    /* Spin animation for refresh button */
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast {
+      animation: spinOnce 0.65s linear infinite;
+    }
   </style>
+  <!-- Compiled Tailwind CSS (works offline) -->
+  <link rel="stylesheet" href="./tailwind.css" />
 </head>
 <body>
+
+  <!-- Main Mobile Portrait Container (Locked to 100dvh, max-w 480px) -->
   <div id="app" class="app-shell">
+
+    <!-- 1. COMPACT HEADER BAR -->
     <header class="flex items-center justify-between shrink-0 pb-2">
       <div class="flex items-center gap-2 min-w-0">
+        <!-- KMB Emblem Badge -->
         <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-600 to-red-700 flex items-center justify-center shadow-md shadow-rose-950/50 shrink-0 border border-rose-400/30">
           <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
             <rect x="4" y="3" width="16" height="14" rx="3" />
@@ -85,14 +118,22 @@
             <h1 class="text-sm font-extrabold tracking-tight text-white truncate">九巴到站預報</h1>
             <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-600/20 text-rose-400 border border-rose-500/30 tracking-wider">KMB ETA</span>
           </div>
-          <p id="db-status-text" class="text-[10px] text-slate-400 truncate">正在載入九巴路線資料庫...</p>
+          <div class="flex items-center gap-1 min-w-0">
+            <button id="app-version" type="button" onclick="checkForUpdate()" class="shrink-0 text-[10px] font-mono font-bold leading-none px-1 py-0.5 rounded bg-slate-800 text-emerald-400 border border-slate-700" title="版本 · 點擊檢查更新">v--</button>
+            <p id="db-status-text" class="text-[10px] text-slate-400 truncate">正在載入九巴路線資料庫...</p>
+          </div>
         </div>
       </div>
+
+      <!-- Right Controls: Edit Slots Toggle + Live Clock -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="install-pwa-btn" type="button" onclick="promptPwaInstall()" class="hidden min-h-[36px] px-2.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 active:scale-95 text-xs font-bold text-rose-300 border border-rose-500/40 transition items-center gap-1" title="安裝至主畫面">
-          <span>安裝 App</span>
-        </button>
-        <button id="toggle-edit-btn" type="button" onclick="toggleEditSlots()" class="min-h-[36px] px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-slate-200 border border-slate-700/80 transition flex items-center gap-1" title="管理常用路線">
+        <button
+          id="toggle-edit-btn"
+          type="button"
+          onclick="toggleEditSlots()"
+          class="min-h-[36px] px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-slate-200 border border-slate-700/80 transition flex items-center gap-1"
+          title="管理常用路線"
+        >
           <svg id="edit-icon" class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
           </svg>
@@ -105,6 +146,7 @@
       </div>
     </header>
 
+    <!-- 2. SAVED ROUTES SLOT BAR (Up to 6 slots in compact 3x2 grid) -->
     <section aria-label="常用路線" class="shrink-0 mb-2">
       <div class="flex items-center justify-between mb-1 px-0.5">
         <span class="text-[11px] font-bold text-slate-300 tracking-wide flex items-center gap-1.5">
@@ -113,23 +155,43 @@
         </span>
         <span id="edit-hint" class="text-[10px] text-rose-400 font-medium hidden">點擊 × 刪除路線</span>
       </div>
-      <div id="slots-grid" class="grid grid-cols-3 gap-1.5"></div>
+
+      <!-- 3 columns x 2 rows = 6 compact high-tap-target slots -->
+      <div id="slots-grid" class="grid grid-cols-3 gap-1.5">
+        <!-- Rendered dynamically by JS -->
+      </div>
     </section>
 
+    <!-- 3. MAIN ETA DISPLAY CARD (Fills remaining vertical space cleanly without overflow) -->
     <main class="flex-1 min-h-0 flex flex-col bg-slate-800/90 rounded-2xl border border-slate-700/80 shadow-xl overflow-hidden">
+
+      <!-- Card Top Header: Route Badge + Direction + Stop Name + Refresh -->
       <div id="eta-card-header" class="shrink-0 p-3 bg-gradient-to-b from-slate-800 to-slate-800/60 border-b border-slate-700/70">
+        <!-- Populated dynamically when a route slot is active -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div id="active-route-badge" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-black text-xl tracking-tight shadow-md shadow-rose-950/60 shrink-0 min-w-[64px] text-center border border-rose-400/30">--</div>
+            <div id="active-route-badge" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-black text-xl tracking-tight shadow-md shadow-rose-950/60 shrink-0 min-w-[64px] text-center border border-rose-400/30">
+              --
+            </div>
             <div class="min-w-0">
               <div class="flex items-center gap-1 text-xs font-bold text-amber-400 truncate">
                 <span class="text-slate-400 font-medium shrink-0">往</span>
                 <span id="active-dest-tc" class="truncate text-sm text-white font-extrabold">請選擇或新增路線</span>
               </div>
-              <div id="active-dest-en" class="text-[10px] text-slate-400 truncate uppercase tracking-wide">Select or add a route below</div>
+              <div id="active-dest-en" class="text-[10px] text-slate-400 truncate uppercase tracking-wide">
+                Select or add a route below
+              </div>
             </div>
           </div>
-          <button id="manual-refresh-btn" type="button" onclick="manualRefreshETA()" class="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 active:scale-95 border border-slate-600/70 flex flex-col items-center justify-center shrink-0 transition" title="立即更新到站時間">
+
+          <!-- Manual Refresh Button with 30s Auto-Refresh Ring/Counter -->
+          <button
+            id="manual-refresh-btn"
+            type="button"
+            onclick="manualRefreshETA()"
+            class="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 active:scale-95 border border-slate-600/70 flex flex-col items-center justify-center shrink-0 transition"
+            title="立即更新到站時間"
+          >
             <svg id="refresh-icon" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
@@ -137,6 +199,7 @@
           </button>
         </div>
 
+        <!-- Selected Bus Stop Strip -->
         <div class="mt-2 pt-2 border-t border-slate-700/60 flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
@@ -145,9 +208,12 @@
               <div id="active-stop-en" class="text-[10px] text-slate-400 truncate">Tap + 新增 to add a route & stop</div>
             </div>
           </div>
-          <div id="last-updated-badge" class="text-[10px] font-mono text-slate-400 shrink-0 bg-slate-900/60 px-2 py-0.5 rounded-md border border-slate-700/60">--:--:--</div>
+          <div id="last-updated-badge" class="text-[10px] font-mono text-slate-400 shrink-0 bg-slate-900/60 px-2 py-0.5 rounded-md border border-slate-700/60">
+            --:--:--
+          </div>
         </div>
 
+        <!-- First & Last Bus Schedule Strip (頭班車 / 尾班車) -->
         <div id="first-last-bus-bar" class="mt-2 pt-1.5 border-t border-slate-700/50 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-900/80 border border-slate-700/70">
@@ -159,7 +225,13 @@
               <span id="active-last-bus" class="text-xs font-mono font-extrabold text-slate-100">--:--</span>
             </div>
           </div>
-          <button id="edit-schedule-btn" type="button" onclick="openScheduleModal()" class="min-h-[28px] px-2 rounded-md bg-slate-700/70 hover:bg-slate-700 active:scale-95 text-[10px] font-bold text-slate-300 border border-slate-600/60 flex items-center gap-1 shrink-0 transition" title="設定頭尾班車時間">
+          <button
+            id="edit-schedule-btn"
+            type="button"
+            onclick="openScheduleModal()"
+            class="min-h-[28px] px-2 rounded-md bg-slate-700/70 hover:bg-slate-700 active:scale-95 text-[10px] font-bold text-slate-300 border border-slate-600/60 flex items-center gap-1 shrink-0 transition"
+            title="設定頭尾班車時間"
+          >
             <svg class="w-3 h-3 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
@@ -167,16 +239,42 @@
           </button>
         </div>
       </div>
-      <div id="eta-body" class="flex-1 min-h-0 p-3 flex flex-col justify-between gap-2 overflow-hidden"></div>
+
+      <!-- Card Body: 3 Upcoming Buses (or Empty / Loading / Error State) -->
+      <div id="eta-body" class="flex-1 min-h-0 p-3 flex flex-col justify-between gap-2 overflow-hidden">
+        <!-- Dynamically rendered by JS -->
+      </div>
     </main>
 
-    <div id="toast-banner" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-full bg-slate-900/95 text-white text-xs font-semibold border border-slate-700 shadow-2xl opacity-0 transition-opacity duration-200 flex items-center gap-2 max-w-[90vw]">
+    <!-- Toast Notification Banner (Non-blocking feedback) -->
+    <div
+      id="toast-banner"
+      class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-full bg-slate-900/95 text-white text-xs font-semibold border border-slate-700 shadow-2xl opacity-0 transition-opacity duration-200 flex items-center gap-2 max-w-[90vw]"
+    >
       <span id="toast-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
       <span id="toast-msg" class="truncate">已更新</span>
     </div>
 
-    <div id="add-modal" class="fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-sm hidden flex-col justify-end sm:justify-center items-center p-0 sm:p-3" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <!-- New version banner -->
+    <div id="update-banner" role="status" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-[60] w-[90%] max-w-[420px] items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900 border border-emerald-500/60 shadow-2xl">
+      <span id="update-text" class="text-xs font-bold text-white">有新版本可用</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="dismissUpdate()" class="min-h-[36px] px-2.5 rounded-lg bg-slate-800 text-xs font-bold text-slate-300 border border-slate-700">稍後</button>
+        <button type="button" onclick="applyUpdate()" class="min-h-[36px] px-3 rounded-lg bg-emerald-600 text-xs font-extrabold text-white">立即更新</button>
+      </div>
+    </div>
+
+    <!-- 4. ADD / SELECT ROUTE & STOP MODAL DRAWER (Full Overlay inside App Shell) -->
+    <div
+      id="add-modal"
+      class="fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-sm hidden flex-col justify-end sm:justify-center items-center p-0 sm:p-3"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+    >
       <div class="w-full max-w-[480px] h-[90dvh] sm:h-[85dvh] bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+
+        <!-- Modal Header -->
         <div class="shrink-0 px-4 pt-3.5 pb-2.5 border-b border-slate-800 flex items-center justify-between">
           <div>
             <h2 id="modal-title" class="text-base font-extrabold text-white flex items-center gap-2">
@@ -185,26 +283,60 @@
             </h2>
             <p id="modal-step-subtitle" class="text-[11px] text-slate-400 mt-0.5">步驟 1/3：輸入或選擇九巴路線號碼</p>
           </div>
-          <button type="button" onclick="closeAddModal()" class="min-w-[44px] min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 flex items-center justify-center text-slate-300 border border-slate-700" aria-label="關閉視窗">
+
+          <button
+            type="button"
+            onclick="closeAddModal()"
+            class="min-w-[44px] min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 flex items-center justify-center text-slate-300 border border-slate-700"
+            aria-label="關閉視窗"
+          >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
 
+        <!-- Step Progress Pills -->
         <div class="shrink-0 px-4 py-2 bg-slate-900/90 border-b border-slate-800/80 grid grid-cols-3 gap-1.5">
-          <button type="button" id="step-tab-1" onclick="goToModalStep(1)" class="min-h-[34px] rounded-lg text-xs font-bold bg-rose-600 text-white transition">1. 路線號碼</button>
-          <button type="button" id="step-tab-2" onclick="goToModalStep(2)" disabled class="min-h-[34px] rounded-lg text-xs font-bold bg-slate-800 text-slate-500 transition disabled:opacity-50">2. 行車方向</button>
-          <button type="button" id="step-tab-3" onclick="goToModalStep(3)" disabled class="min-h-[34px] rounded-lg text-xs font-bold bg-slate-800 text-slate-500 transition disabled:opacity-50">3. 選擇車站</button>
+          <button type="button" id="step-tab-1" onclick="goToModalStep(1)" class="min-h-[34px] rounded-lg text-xs font-bold bg-rose-600 text-white transition">
+            1. 路線號碼
+          </button>
+          <button type="button" id="step-tab-2" onclick="goToModalStep(2)" disabled class="min-h-[34px] rounded-lg text-xs font-bold bg-slate-800 text-slate-500 transition disabled:opacity-50">
+            2. 行車方向
+          </button>
+          <button type="button" id="step-tab-3" onclick="goToModalStep(3)" disabled class="min-h-[34px] rounded-lg text-xs font-bold bg-slate-800 text-slate-500 transition disabled:opacity-50">
+            3. 選擇車站
+          </button>
         </div>
 
+        <!-- STEP 1: ENTER OR FILTER ROUTE NUMBER -->
         <div id="modal-step-1" class="flex-1 min-h-0 flex flex-col p-3.5 gap-2.5">
           <div class="shrink-0">
-            <label for="route-search-input" class="block text-xs font-bold text-slate-300 mb-1">輸入九巴路線 (例如: 1A, 5C, 85K, 289K, A41P, NA43)</label>
+            <label for="route-search-input" class="block text-xs font-bold text-slate-300 mb-1">
+              輸入九巴路線 (例如: 1A, 5C, 85K, 289K, A41P)
+            </label>
             <div class="relative flex items-center">
-              <input id="route-search-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="搜尋路線號碼或目的地..." oninput="handleRouteSearchInput(this.value)" class="w-full min-h-[46px] pl-3.5 pr-20 rounded-xl bg-slate-800 border border-slate-600 focus:border-rose-500 focus:outline-none text-base font-extrabold text-white placeholder-slate-500 uppercase tracking-wider" />
-              <button type="button" id="clear-route-search-btn" onclick="clearRouteSearch()" class="hidden absolute right-2 px-2.5 py-1.5 rounded-lg bg-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-600">清除</button>
+              <input
+                id="route-search-input"
+                type="text"
+                inputmode="text"
+                autocomplete="off"
+                autocapitalize="characters"
+                placeholder="搜尋路線號碼或目的地..."
+                oninput="handleRouteSearchInput(this.value)"
+                class="w-full min-h-[46px] pl-3.5 pr-20 rounded-xl bg-slate-800 border border-slate-600 focus:border-rose-500 focus:outline-none text-base font-extrabold text-white placeholder-slate-500 uppercase tracking-wider"
+              />
+              <button
+                type="button"
+                id="clear-route-search-btn"
+                onclick="clearRouteSearch()"
+                class="hidden absolute right-2 px-2.5 py-1.5 rounded-lg bg-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-600"
+              >
+                清除
+              </button>
             </div>
+
+            <!-- Quick Popular Route Chips -->
             <div class="flex items-center gap-1.5 mt-2 overflow-x-auto pb-0.5">
               <span class="text-[10px] text-slate-400 shrink-0 font-semibold">熱門:</span>
               <button type="button" onclick="quickPickRoute('1A')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 shrink-0">1A</button>
@@ -215,9 +347,14 @@
               <button type="button" onclick="quickPickRoute('74X')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 shrink-0">74X</button>
             </div>
           </div>
-          <div id="route-results-list" class="flex-1 min-h-0 overflow-y-auto modal-scroll space-y-1.5 pr-0.5"></div>
+
+          <!-- Autocomplete Route List -->
+          <div id="route-results-list" class="flex-1 min-h-0 overflow-y-auto modal-scroll space-y-1.5 pr-0.5">
+            <!-- Populated dynamically -->
+          </div>
         </div>
 
+        <!-- STEP 2: CHOOSE DIRECTION -->
         <div id="modal-step-2" class="hidden flex-1 min-h-0 flex flex-col p-3.5 gap-3">
           <div class="shrink-0 flex items-center justify-between bg-slate-800/80 p-3 rounded-xl border border-slate-700">
             <div class="flex items-center gap-2.5">
@@ -227,11 +364,17 @@
                 <div class="text-[10px] text-slate-400">Select Direction & Service Type</div>
               </div>
             </div>
-            <button type="button" onclick="goToModalStep(1)" class="min-h-[38px] px-3 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200">更改路線</button>
+            <button type="button" onclick="goToModalStep(1)" class="min-h-[38px] px-3 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200">
+              更改路線
+            </button>
           </div>
-          <div id="direction-options-list" class="flex-1 min-h-0 overflow-y-auto modal-scroll space-y-2.5"></div>
+
+          <div id="direction-options-list" class="flex-1 min-h-0 overflow-y-auto modal-scroll space-y-2.5">
+            <!-- Direction cards rendered dynamically -->
+          </div>
         </div>
 
+        <!-- STEP 3: PICK BUS STOP FROM ORDERED LIST -->
         <div id="modal-step-3" class="hidden flex-1 min-h-0 flex flex-col p-3.5 gap-2.5">
           <div class="shrink-0 flex items-center justify-between gap-2 bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700">
             <div class="min-w-0">
@@ -241,17 +384,39 @@
               </div>
               <div class="text-[10px] text-slate-400 mt-0.5">點擊巴士站以儲存並查看實時到站時間</div>
             </div>
-            <button type="button" onclick="goToModalStep(2)" class="min-h-[36px] px-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200 shrink-0">轉方向</button>
+            <button type="button" onclick="goToModalStep(2)" class="min-h-[36px] px-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200 shrink-0">
+              轉方向
+            </button>
           </div>
+
+          <!-- Quick Stop Filter Input -->
           <div class="shrink-0">
-            <input id="stop-filter-input" type="text" placeholder="篩選站名 (例如: 旺角, 尖沙咀, 轉車站...)" oninput="filterStopList(this.value)" class="w-full min-h-[42px] px-3.5 rounded-xl bg-slate-800 border border-slate-600 focus:border-rose-500 focus:outline-none text-sm text-white placeholder-slate-400" />
+            <input
+              id="stop-filter-input"
+              type="text"
+              placeholder="篩選站名 (例如: 旺角, 尖沙咀, 轉車站...)"
+              oninput="filterStopList(this.value)"
+              class="w-full min-h-[42px] px-3.5 rounded-xl bg-slate-800 border border-slate-600 focus:border-rose-500 focus:outline-none text-sm text-white placeholder-slate-400"
+            />
           </div>
-          <div id="stop-results-list" class="flex-1 min-h-0 overflow-y-auto modal-scroll space-y-1.5 pr-0.5"></div>
+
+          <!-- Ordered Route Stops List -->
+          <div id="stop-results-list" class="flex-1 min-h-0 overflow-y-auto modal-scroll space-y-1.5 pr-0.5">
+            <!-- Stops rendered dynamically -->
+          </div>
         </div>
+
       </div>
     </div>
 
-    <div id="schedule-modal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="schedule-modal-title">
+    <!-- 5. FIRST / LAST BUS TIMETABLE EDITOR MODAL -->
+    <div
+      id="schedule-modal"
+      class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="schedule-modal-title"
+    >
       <div class="w-full max-w-[380px] bg-slate-900 border border-slate-700 rounded-2xl p-4 shadow-2xl">
         <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
           <div>
@@ -261,39 +426,76 @@
             </h3>
             <p id="schedule-modal-route-desc" class="text-[11px] text-slate-400 mt-0.5">--</p>
           </div>
-          <button type="button" onclick="closeScheduleModal()" class="min-w-[36px] min-h-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 border border-slate-700" aria-label="關閉">
+          <button
+            type="button"
+            onclick="closeScheduleModal()"
+            class="min-w-[36px] min-h-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 border border-slate-700"
+            aria-label="關閉"
+          >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
+
         <div class="mt-3 space-y-3">
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label for="input-first-bus" class="block text-[11px] font-bold text-sky-400 mb-1">頭班車 First Bus</label>
-              <input id="input-first-bus" type="time" class="w-full min-h-[44px] px-3 rounded-xl bg-slate-800 border border-slate-600 focus:border-sky-400 focus:outline-none text-base font-mono font-bold text-white" />
+              <input
+                id="input-first-bus"
+                type="time"
+                class="w-full min-h-[44px] px-3 rounded-xl bg-slate-800 border border-slate-600 focus:border-sky-400 focus:outline-none text-base font-mono font-bold text-white"
+              />
             </div>
             <div>
               <label for="input-last-bus" class="block text-[11px] font-bold text-amber-400 mb-1">尾班車 Last Bus</label>
-              <input id="input-last-bus" type="time" class="w-full min-h-[44px] px-3 rounded-xl bg-slate-800 border border-slate-600 focus:border-amber-400 focus:outline-none text-base font-mono font-bold text-white" />
+              <input
+                id="input-last-bus"
+                type="time"
+                class="w-full min-h-[44px] px-3 rounded-xl bg-slate-800 border border-slate-600 focus:border-amber-400 focus:outline-none text-base font-mono font-bold text-white"
+              />
             </div>
           </div>
+
           <p class="text-[10px] text-slate-400 leading-relaxed bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60">
             九巴開放數據平台僅提供實時到站預報，系統已按路線類型預設頭尾班車時間，您可按車站實際時間微調並永久儲存。
           </p>
+
           <div class="flex items-center gap-2 pt-1">
-            <button type="button" onclick="resetDefaultSchedule()" class="min-h-[42px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-700 active:scale-95">重設預設</button>
-            <button type="button" onclick="saveScheduleModal()" class="flex-1 min-h-[42px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-extrabold text-white shadow-lg shadow-rose-950/50 active:scale-95">儲存時間表</button>
+            <button
+              type="button"
+              onclick="resetDefaultSchedule()"
+              class="min-h-[42px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-700 active:scale-95"
+            >
+              重設預設
+            </button>
+            <button
+              type="button"
+              onclick="saveScheduleModal()"
+              class="flex-1 min-h-[42px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-extrabold text-white shadow-lg shadow-rose-950/50 active:scale-95"
+            >
+              儲存時間表
+            </button>
           </div>
         </div>
       </div>
     </div>
+
   </div>
 
   <script>
+    /**
+     * 九巴到站預報 KMB ETA - Single-Page Mobile Transit Application
+     * Uses Official Hong Kong KMB / LWB Open Data API v1:
+     * https://data.etabus.gov.hk/v1/transport/kmb/...
+     */
+
     const KMB_API_BASE = 'https://data.etabus.gov.hk/v1/transport/kmb';
     const MAX_SLOTS = 6;
     const AUTO_REFRESH_SECONDS = 30;
+
+    // LocalStorage Keys
     const LS_KEYS = {
       FAVORITES: 'kmb_eta_favorites_v1',
       ACTIVE_ID: 'kmb_eta_active_id_v1',
@@ -302,6 +504,7 @@
       CACHE_META: 'kmb_eta_cache_meta_v1'
     };
 
+    // Known KMB Route Operating Hours Lookup (Terminus First / Last Bus)
     const KNOWN_ROUTE_SCHEDULES = {
       '1A': { first: '05:40', last: '00:30' },
       '5C': { first: '05:45', last: '00:30' },
@@ -324,6 +527,7 @@
       'NA47': { first: '00:30', last: '04:10' }
     };
 
+    // Built-in KMB / Long Win Fallback Directory & Realistic ETA Generator (for restricted sandbox previews or offline mode)
     const FALLBACK_KMB_DIRECTORY = {
       routes: [
         { route: '1A', bound: 'O', service_type: '1', orig_tc: '中秀茂坪', orig_en: 'CHUNG SAU MAU PING', dest_tc: '尖沙咀碼頭', dest_en: 'STAR FERRY' },
@@ -454,7 +658,9 @@
 
     function generateFallbackStopIds(route, bound, serviceType) {
       const key = `${route}_${bound}_${serviceType}`;
-      if (FALLBACK_KMB_DIRECTORY.routeStops[key]) return FALLBACK_KMB_DIRECTORY.routeStops[key];
+      if (FALLBACK_KMB_DIRECTORY.routeStops[key]) {
+        return FALLBACK_KMB_DIRECTORY.routeStops[key];
+      }
       const routeObj = state.routes.find(r => r.route === route && r.bound === bound);
       const origName = routeObj ? routeObj.orig_tc : `${route} 總站`;
       const destName = routeObj ? routeObj.dest_tc : `${route} 終點站`;
@@ -469,10 +675,13 @@
 
     function generateSimulatedETAs(slot) {
       const now = Date.now();
+      // Deterministic yet ticking offset based on route + stop so countdown feels natural
       const seed = (slot.route + slot.stop_id).split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-      const baseOffset = (seed % 5) + 2;
-      const headway = (seed % 4) + 8;
-      return [baseOffset, baseOffset + headway, baseOffset + headway * 2].map((mins, idx) => ({
+      const baseOffset = (seed % 5) + 2; // 2 to 6 mins for first bus
+      const headway = (seed % 4) + 8;     // 8 to 11 mins between buses
+      const offsets = [baseOffset, baseOffset + headway, baseOffset + headway * 2];
+
+      return offsets.map((mins, idx) => ({
         dir: slot.bound,
         eta: new Date(now + mins * 60000).toISOString(),
         rmk_tc: idx === 0 ? '實時班次 (模擬)' : '預定班次 (模擬)',
@@ -480,42 +689,60 @@
       }));
     }
 
+    // Derive sensible default First & Last Bus times based on KMB route prefix & service_type
     function getDefaultFirstLastBus(route, serviceType = '1') {
       const upper = String(route || '').toUpperCase().trim();
-      if (KNOWN_ROUTE_SCHEDULES[upper]) return { ...KNOWN_ROUTE_SCHEDULES[upper] };
-      if (upper.startsWith('NA')) return { first: '00:10', last: '04:40' };
-      if (upper.startsWith('N')) return { first: '00:15', last: '05:30' };
-      if (upper.startsWith('A')) return { first: '05:30', last: '23:30' };
-      if (String(serviceType) !== '1') return { first: '07:15', last: '19:30' };
+      if (KNOWN_ROUTE_SCHEDULES[upper]) {
+        return { ...KNOWN_ROUTE_SCHEDULES[upper] };
+      }
+      // Overnight N-routes (e.g., N241, N293)
+      if (upper.startsWith('N')) {
+        return { first: '00:15', last: '05:30' };
+      }
+      // Airport A-routes / NA-routes
+      if (upper.startsWith('NA')) {
+        return { first: '00:10', last: '04:40' };
+      }
+      if (upper.startsWith('A')) {
+        return { first: '05:30', last: '23:30' };
+      }
+      // Peak-only / Special service types (service_type !== '1' or P/X express suffixes)
+      if (String(serviceType) !== '1') {
+        return { first: '07:15', last: '19:30' };
+      }
+      // Standard KMB daytime route operating window
       return { first: '05:45', last: '00:15' };
     }
 
+    // Application State
     const state = {
-      routes: [...FALLBACK_KMB_DIRECTORY.routes],
-      stopsMap: { ...FALLBACK_KMB_DIRECTORY.stops },
-      favorites: [],
-      activeSlotId: null,
-      editMode: false,
-      etaData: [],
+      routes: [],            // All KMB routes from /route/
+      stopsMap: {},          // stop_id -> { name_tc, name_en }
+      favorites: [],         // Up to 6 saved slots: { id, route, bound, service_type, dest_tc, dest_en, orig_tc, orig_en, stop_id, stop_tc, stop_en, seq }
+      activeSlotId: null,    // Currently selected favorite slot ID
+      editMode: false,       // Toggle delete buttons on favorite slots
+      etaData: [],           // Current 3 upcoming ETAs
       etaLoading: false,
       etaError: null,
       lastUpdated: null,
       countdown: AUTO_REFRESH_SECONDS,
-      isDbReady: true,
+      isDbReady: false,
       offlineDemoMode: false,
-      deferredInstallPrompt: null,
-      _tempRouteVariants: [],
+
+      // Modal Wizard State
       modalStep: 1,
       selectedRouteNum: '',
       selectedDirectionObj: null,
       currentRouteStops: []
     };
 
+    // Safe LocalStorage Helpers
     function safeGetStorage(key, fallback = null) {
       try {
         const raw = localStorage.getItem(key);
         return raw ? JSON.parse(raw) : fallback;
       } catch (err) {
+        console.warn('LocalStorage read error:', err);
         return fallback;
       }
     }
@@ -525,20 +752,27 @@
         localStorage.setItem(key, JSON.stringify(value));
         return true;
       } catch (err) {
+        console.warn('LocalStorage write error (quota or privacy mode):', err);
         return false;
       }
     }
 
+    // Toast Feedback Helper (Replaces alert)
     let toastTimer = null;
     function showToast(message, type = 'success') {
       const banner = document.getElementById('toast-banner');
       const msgEl = document.getElementById('toast-msg');
       const dotEl = document.getElementById('toast-dot');
       if (!banner || !msgEl) return;
+
       msgEl.textContent = message;
-      dotEl.className = `w-2 h-2 rounded-full shrink-0 ${type === 'error' ? 'bg-rose-500' : type === 'warn' ? 'bg-amber-400' : 'bg-emerald-400'}`;
+      dotEl.className = `w-2 h-2 rounded-full shrink-0 ${
+        type === 'error' ? 'bg-rose-500' : type === 'warn' ? 'bg-amber-400' : 'bg-emerald-400'
+      }`;
+
       banner.classList.remove('opacity-0');
       banner.classList.add('opacity-100');
+
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         banner.classList.remove('opacity-100');
@@ -546,57 +780,41 @@
       }, 2400);
     }
 
-    function setupPWA() {
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js', { scope: './' })
-          .then(reg => {
-            reg.update().catch(() => {});
-          })
-          .catch(err => console.warn('SW registration skipped:', err));
-      }
-      window.addEventListener('beforeinstallprompt', e => {
-        e.preventDefault();
-        state.deferredInstallPrompt = e;
-        const btn = document.getElementById('install-pwa-btn');
-        if (btn) { btn.classList.remove('hidden'); btn.classList.add('flex'); }
-      });
-      window.addEventListener('appinstalled', () => {
-        state.deferredInstallPrompt = null;
-        const btn = document.getElementById('install-pwa-btn');
-        if (btn) { btn.classList.add('hidden'); btn.classList.remove('flex'); }
-        showToast('九巴到站預報已成功安裝至主畫面！', 'success');
-      });
-    }
-
-    async function promptPwaInstall() {
-      if (!state.deferredInstallPrompt) return;
-      state.deferredInstallPrompt.prompt();
-      const { outcome } = await state.deferredInstallPrompt.userChoice;
-      if (outcome === 'accepted') state.deferredInstallPrompt = null;
-    }
-
+    // Live HKT Clock Updater
     function updateLiveClock() {
       const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
       const clockEl = document.getElementById('live-clock');
-      if (clockEl) clockEl.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      if (clockEl) clockEl.textContent = `${hh}:${mm}`;
     }
 
+    // Initialize Application
     async function initApp() {
-      setupPWA();
       updateLiveClock();
       setInterval(updateLiveClock, 5000);
 
+      // Load cached stops map early so saved favorites can immediately resolve raw stop IDs
       const cachedStops = safeGetStorage(LS_KEYS.STOPS_CACHE, null);
-      state.stopsMap = (cachedStops && typeof cachedStops === 'object')
-        ? { ...FALLBACK_KMB_DIRECTORY.stops, ...cachedStops }
-        : { ...FALLBACK_KMB_DIRECTORY.stops };
+      if (cachedStops && typeof cachedStops === 'object') {
+        state.stopsMap = { ...FALLBACK_KMB_DIRECTORY.stops, ...cachedStops };
+      } else {
+        state.stopsMap = { ...FALLBACK_KMB_DIRECTORY.stops };
+      }
 
+      // Load saved favorites from localStorage & backfill firstBus/lastBus and stop names if missing
       const savedFavs = safeGetStorage(LS_KEYS.FAVORITES, []);
       state.favorites = Array.isArray(savedFavs)
         ? savedFavs.slice(0, MAX_SLOTS).map(item => {
             const def = getDefaultFirstLastBus(item.route, item.service_type);
             const resolved = resolveStopDisplay(item.stop_id, item.stop_tc, item.stop_en);
-            return { ...item, stop_tc: resolved.tc, stop_en: resolved.en, firstBus: item.firstBus || def.first, lastBus: item.lastBus || def.last };
+            return {
+              ...item,
+              stop_tc: resolved.tc,
+              stop_en: resolved.en,
+              firstBus: item.firstBus || def.first,
+              lastBus: item.lastBus || def.last
+            };
           })
         : [];
 
@@ -609,9 +827,14 @@
 
       renderSlotsGrid();
       renderActiveRouteHeader();
-      if (state.activeSlotId) fetchActiveSlotETA();
-      else renderEmptyETAState();
 
+      if (state.activeSlotId) {
+        fetchActiveSlotETA();
+      } else {
+        renderEmptyETAState();
+      }
+
+      // Start 30-second auto-refresh countdown loop
       setInterval(() => {
         if (!state.activeSlotId || state.etaLoading) return;
         state.countdown -= 1;
@@ -622,10 +845,13 @@
         updateCountdownUI();
       }, 1000);
 
+      // Preload KMB Routes & Stops in background with localStorage caching
       await loadKmbDirectoryData();
+      // Re-resolve any saved favorites that previously had raw stop IDs once directory finishes loading
       repairSavedFavoriteStopNames();
     }
 
+    // Helper: Detect if a string looks like a raw 16-char hex KMB Stop ID (e.g., "18492910339410B1")
     function isRawStopIdString(str, stopId) {
       if (!str) return true;
       const trimmed = String(str).trim();
@@ -634,37 +860,62 @@
       return /^[0-9A-F]{12,20}$/i.test(trimmed);
     }
 
+    // Helper: Resolve human-readable TC/EN stop name from stopsMap or fallback
     function resolveStopDisplay(stopId, existingTc = '', existingEn = '') {
       const mapped = state.stopsMap[stopId];
-      if (mapped && mapped.tc && !isRawStopIdString(mapped.tc, stopId)) return { tc: mapped.tc, en: mapped.en || existingEn || '' };
-      if (existingTc && !isRawStopIdString(existingTc, stopId)) return { tc: existingTc, en: isRawStopIdString(existingEn, stopId) ? '' : (existingEn || '') };
-      return { tc: '載入站名中...', en: 'Loading stop name...' };
+      if (mapped && mapped.tc && !isRawStopIdString(mapped.tc, stopId)) {
+        return {
+          tc: mapped.tc,
+          en: mapped.en || existingEn || ''
+        };
+      }
+      if (existingTc && !isRawStopIdString(existingTc, stopId)) {
+        return {
+          tc: existingTc,
+          en: isRawStopIdString(existingEn, stopId) ? '' : (existingEn || '')
+        };
+      }
+      return {
+        tc: '載入站名中...',
+        en: 'Loading stop name...'
+      };
     }
 
+    // Fetch individual stop info from KMB API if missing from stopsMap
     async function fetchSingleStopInfo(stopId) {
       if (!stopId) return null;
-      if (state.stopsMap[stopId] && !isRawStopIdString(state.stopsMap[stopId].tc, stopId)) return state.stopsMap[stopId];
+      if (state.stopsMap[stopId] && !isRawStopIdString(state.stopsMap[stopId].tc, stopId)) {
+        return state.stopsMap[stopId];
+      }
       try {
         const res = await fetch(`${KMB_API_BASE}/stop/${encodeURIComponent(stopId)}`);
         if (!res.ok) return null;
         const json = await res.json();
         if (json && json.data && json.data.name_tc) {
-          const info = { tc: json.data.name_tc, en: json.data.name_en || '' };
+          const info = {
+            tc: json.data.name_tc,
+            en: json.data.name_en || ''
+          };
           state.stopsMap[stopId] = info;
           safeSetStorage(LS_KEYS.STOPS_CACHE, state.stopsMap);
           return info;
         }
-      } catch (e) {}
+      } catch (e) {
+        // Ignore network errors in offline/sandbox mode
+      }
       return null;
     }
 
+    // Repair any saved favorites whose stop_tc was saved as a raw stop ID
     async function repairSavedFavoriteStopNames() {
       let changed = false;
       for (let i = 0; i < state.favorites.length; i++) {
         const fav = state.favorites[i];
         if (isRawStopIdString(fav.stop_tc, fav.stop_id) || fav.stop_tc === '載入站名中...') {
           let info = state.stopsMap[fav.stop_id];
-          if (!info || isRawStopIdString(info.tc, fav.stop_id)) info = await fetchSingleStopInfo(fav.stop_id);
+          if (!info || isRawStopIdString(info.tc, fav.stop_id)) {
+            info = await fetchSingleStopInfo(fav.stop_id);
+          }
           if (info && info.tc && !isRawStopIdString(info.tc, fav.stop_id)) {
             state.favorites[i].stop_tc = info.tc;
             state.favorites[i].stop_en = info.en || '';
@@ -679,15 +930,25 @@
       }
     }
 
+    // Preload & Cache KMB Routes + Stops
     async function loadKmbDirectoryData() {
       const statusEl = document.getElementById('db-status-text');
       const cachedMeta = safeGetStorage(LS_KEYS.CACHE_META, null);
       const cachedRoutes = safeGetStorage(LS_KEYS.ROUTES_CACHE, null);
       const cachedStops = safeGetStorage(LS_KEYS.STOPS_CACHE, null);
-      const now = Date.now();
-      const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
-      if (cachedRoutes && cachedRoutes.length > 0 && cachedStops && Object.keys(cachedStops).length > 50 && cachedMeta && (now - cachedMeta.timestamp < CACHE_TTL_MS)) {
+      const now = Date.now();
+      const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+      // Use valid cache immediately for instant responsiveness (verify stopsMap is non-empty)
+      if (
+        cachedRoutes &&
+        cachedRoutes.length > 0 &&
+        cachedStops &&
+        Object.keys(cachedStops).length > 50 &&
+        cachedMeta &&
+        (now - cachedMeta.timestamp < CACHE_TTL_MS)
+      ) {
         state.routes = cachedRoutes;
         state.stopsMap = { ...FALLBACK_KMB_DIRECTORY.stops, ...cachedStops };
         state.isDbReady = true;
@@ -697,58 +958,92 @@
 
       try {
         if (statusEl) statusEl.textContent = '正在同步九巴路線及車站資料...';
-        const [routesRes, stopsRes] = await Promise.all([fetch(`${KMB_API_BASE}/route/`), fetch(`${KMB_API_BASE}/stop`)]);
-        if (!routesRes.ok || !stopsRes.ok) throw new Error('KMB API Directory Fetch Failed');
+
+        const [routesRes, stopsRes] = await Promise.all([
+          fetch(`${KMB_API_BASE}/route/`),
+          fetch(`${KMB_API_BASE}/stop`)
+        ]);
+
+        if (!routesRes.ok || !stopsRes.ok) {
+          throw new Error('KMB API Directory Fetch Failed');
+        }
+
         const routesJson = await routesRes.json();
         const stopsJson = await stopsRes.json();
+
         const routesList = Array.isArray(routesJson.data) ? routesJson.data : [];
         const stopsList = Array.isArray(stopsJson.data) ? stopsJson.data : [];
 
+        // Build fast stop lookup dictionary
         const stopsLookup = { ...FALLBACK_KMB_DIRECTORY.stops };
         for (let i = 0; i < stopsList.length; i++) {
           const s = stopsList[i];
-          if (s && s.stop) stopsLookup[s.stop] = { tc: s.name_tc || '', en: s.name_en || '' };
+          if (s && s.stop) {
+            stopsLookup[s.stop] = {
+              tc: s.name_tc || '',
+              en: s.name_en || ''
+            };
+          }
         }
+
         state.routes = routesList;
         state.stopsMap = stopsLookup;
         state.isDbReady = true;
+
+        // Cache into localStorage safely
         safeSetStorage(LS_KEYS.ROUTES_CACHE, routesList);
         safeSetStorage(LS_KEYS.STOPS_CACHE, stopsLookup);
         safeSetStorage(LS_KEYS.CACHE_META, { timestamp: now });
+
         if (statusEl) statusEl.textContent = `已連線九巴資料庫 (${routesList.length} 路線)`;
       } catch (err) {
+        console.warn('KMB API unreachable (sandbox/offline), activating built-in HK KMB dataset:', err.message || err);
+        // Fallback to stale cache if available, otherwise built-in HK KMB dataset
         if (cachedRoutes && cachedRoutes.length > 0 && cachedStops && Object.keys(cachedStops).length > 0) {
           state.routes = cachedRoutes;
           state.stopsMap = { ...FALLBACK_KMB_DIRECTORY.stops, ...cachedStops };
+          state.isDbReady = true;
           if (statusEl) statusEl.textContent = '使用離線快取路線資料';
         } else {
-          state.routes = [...FALLBACK_KMB_DIRECTORY.routes];
+          state.routes = FALLBACK_KMB_DIRECTORY.routes;
           state.stopsMap = { ...FALLBACK_KMB_DIRECTORY.stops };
+          state.isDbReady = true;
           state.offlineDemoMode = true;
-          if (statusEl) statusEl.textContent = `離線模式 · 內置 ${state.routes.length} 條熱門九巴路線`;
+          if (statusEl) statusEl.textContent = `離線/預覽模式 · 內置 ${state.routes.length} 條熱門九巴路線`;
         }
       }
     }
 
+    // Format Stop Name cleanly (Strip KMB stop code prefixes like "(KL123)" and hide raw hex IDs)
     function formatCleanStopName(rawName, stopId = '') {
       if (!rawName || isRawStopIdString(rawName, stopId)) return '巴士站';
       return rawName.replace(/\s*\([A-Z0-9-]+\)\s*$/i, '').trim();
     }
 
+    // Render 6-Slot Favorites Grid (3 columns x 2 rows)
     function renderSlotsGrid() {
       const grid = document.getElementById('slots-grid');
       const counter = document.getElementById('slot-counter');
       const editHint = document.getElementById('edit-hint');
       const editBtnLabel = document.getElementById('edit-btn-label');
+
       if (!grid) return;
 
       counter.textContent = `${state.favorites.length}/${MAX_SLOTS}`;
-      if (state.editMode) { editHint.classList.remove('hidden'); editBtnLabel.textContent = '完成'; }
-      else { editHint.classList.add('hidden'); editBtnLabel.textContent = '編輯'; }
+
+      if (state.editMode) {
+        editHint.classList.remove('hidden');
+        editBtnLabel.textContent = '完成';
+      } else {
+        editHint.classList.add('hidden');
+        editBtnLabel.textContent = '編輯';
+      }
 
       let html = '';
+
       for (let i = 0; i < MAX_SLOTS; i++) {
         const slot = state.favorites[i];
+
         if (slot) {
           const isActive = slot.id === state.activeSlotId;
           const resolvedStop = resolveStopDisplay(slot.stop_id, slot.stop_tc, slot.stop_en);
@@ -756,43 +1051,84 @@
           const defSched = getDefaultFirstLastBus(slot.route, slot.service_type);
           const firstBus = slot.firstBus || defSched.first;
           const lastBus = slot.lastBus || defSched.last;
+
           html += `
             <div class="relative group">
-              <button type="button" onclick="selectFavoriteSlot('${slot.id}')" class="w-full min-h-[58px] px-2 py-1.5 rounded-xl border text-left transition flex flex-col justify-between active:scale-95 ${isActive ? 'bg-gradient-to-br from-rose-600/25 to-slate-800 border-rose-500 shadow-md shadow-rose-950/40' : 'bg-slate-800/85 hover:bg-slate-800 border-slate-700/80'}">
+              <button
+                type="button"
+                onclick="selectFavoriteSlot('${slot.id}')"
+                class="w-full min-h-[58px] px-2 py-1.5 rounded-xl border text-left transition flex flex-col justify-between active:scale-95 ${
+                  isActive
+                    ? 'bg-gradient-to-br from-rose-600/25 to-slate-800 border-rose-500 shadow-md shadow-rose-950/40'
+                    : 'bg-slate-800/85 hover:bg-slate-800 border-slate-700/80'
+                }"
+              >
                 <div class="flex items-center justify-between gap-1 w-full">
-                  <span class="text-sm font-black tracking-tight leading-none ${isActive ? 'text-rose-400' : 'text-white'}">${escapeHtml(slot.route)}</span>
+                  <span class="text-sm font-black tracking-tight leading-none ${
+                    isActive ? 'text-rose-400' : 'text-white'
+                  }">${escapeHtml(slot.route)}</span>
                   <span class="text-[9px] font-medium text-slate-400 truncate max-w-[54px]">往${escapeHtml(slot.dest_tc)}</span>
                 </div>
-                <div class="text-[11px] font-semibold text-slate-200 truncate w-full mt-0.5 leading-tight">${escapeHtml(cleanStop)}</div>
+                <div class="text-[11px] font-semibold text-slate-200 truncate w-full mt-0.5 leading-tight">
+                  ${escapeHtml(cleanStop)}
+                </div>
                 <div class="text-[9px] font-mono text-slate-400 truncate w-full mt-0.5 leading-none flex items-center justify-between">
                   <span>頭${escapeHtml(firstBus)}</span>
                   <span>尾${escapeHtml(lastBus)}</span>
                 </div>
               </button>
-              ${state.editMode ? `<button type="button" onclick="removeFavoriteSlot('${slot.id}', event)" aria-label="刪除路線 ${escapeHtml(slot.route)}" class="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center justify-center shadow-lg border border-rose-300/40 active:scale-90 z-10">×</button>` : ''}
+
+              ${
+                state.editMode
+                  ? `<button
+                      type="button"
+                      onclick="removeFavoriteSlot('${slot.id}', event)"
+                      aria-label="刪除路線 ${escapeHtml(slot.route)}"
+                      class="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center justify-center shadow-lg border border-rose-300/40 active:scale-90 z-10"
+                    >×</button>`
+                  : ''
+              }
             </div>
           `;
         } else {
+          // Empty Slot -> "+ 新增" button
           html += `
-            <button type="button" onclick="openAddModal()" class="w-full min-h-[58px] px-2 py-1.5 rounded-xl border border-dashed border-slate-700 hover:border-rose-500/70 bg-slate-900/50 hover:bg-slate-800/60 active:scale-95 transition flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-rose-400">
+            <button
+              type="button"
+              onclick="openAddModal()"
+              class="w-full min-h-[58px] px-2 py-1.5 rounded-xl border border-dashed border-slate-700 hover:border-rose-500/70 bg-slate-900/50 hover:bg-slate-800/60 active:scale-95 transition flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-rose-400"
+            >
               <span class="text-sm font-bold leading-none">+ 新增</span>
               <span class="text-[9px] text-slate-500">空位 ${i + 1}</span>
             </button>
           `;
         }
       }
+
       grid.innerHTML = html;
     }
 
+    // Toggle Edit/Delete Mode on Slots
     function toggleEditSlots() {
-      if (state.favorites.length === 0) { openAddModal(); return; }
+      if (state.favorites.length === 0) {
+        openAddModal();
+        return;
+      }
       state.editMode = !state.editMode;
       renderSlotsGrid();
     }
 
+    // Select a Saved Route Slot
     function selectFavoriteSlot(slotId) {
-      if (state.editMode) { removeFavoriteSlot(slotId); return; }
-      if (state.activeSlotId === slotId && state.etaData.length > 0) { manualRefreshETA(); return; }
+      if (state.editMode) {
+        // In edit mode, tapping card also asks/removes or exits edit mode
+        removeFavoriteSlot(slotId);
+        return;
+      }
+      if (state.activeSlotId === slotId && state.etaData.length > 0) {
+        manualRefreshETA();
+        return;
+      }
       state.activeSlotId = slotId;
       safeSetStorage(LS_KEYS.ACTIVE_ID, slotId);
       renderSlotsGrid();
@@ -800,23 +1136,37 @@
       fetchActiveSlotETA();
     }
 
+    // Remove a Saved Route Slot
     function removeFavoriteSlot(slotId, event) {
       if (event) event.stopPropagation();
       const removed = state.favorites.find(f => f.id === slotId);
       state.favorites = state.favorites.filter(f => f.id !== slotId);
       safeSetStorage(LS_KEYS.FAVORITES, state.favorites);
-      if (state.favorites.length === 0) state.editMode = false;
+
+      if (state.favorites.length === 0) {
+        state.editMode = false;
+      }
+
       if (state.activeSlotId === slotId) {
         state.activeSlotId = state.favorites.length > 0 ? state.favorites[0].id : null;
         safeSetStorage(LS_KEYS.ACTIVE_ID, state.activeSlotId);
       }
+
       renderSlotsGrid();
       renderActiveRouteHeader();
-      if (state.activeSlotId) fetchActiveSlotETA();
-      else renderEmptyETAState();
-      if (removed) showToast(`已移除 ${removed.route} (${formatCleanStopName(removed.stop_tc)})`, 'warn');
+
+      if (state.activeSlotId) {
+        fetchActiveSlotETA();
+      } else {
+        renderEmptyETAState();
+      }
+
+      if (removed) {
+        showToast(`已移除 ${removed.route} (${formatCleanStopName(removed.stop_tc)})`, 'warn');
+      }
     }
 
+    // Update Main Card Header Info
     function renderActiveRouteHeader() {
       const slot = state.favorites.find(f => f.id === state.activeSlotId);
       const badgeEl = document.getElementById('active-route-badge');
@@ -852,14 +1202,21 @@
       if (editSchedBtn) editSchedBtn.classList.remove('opacity-40', 'pointer-events-none');
     }
 
+    // Open First/Last Bus Timetable Editor Modal
     function openScheduleModal() {
       const slot = state.favorites.find(f => f.id === state.activeSlotId);
       if (!slot) return;
+
       const modal = document.getElementById('schedule-modal');
+      const descEl = document.getElementById('schedule-modal-route-desc');
+      const firstInput = document.getElementById('input-first-bus');
+      const lastInput = document.getElementById('input-last-bus');
+
       const defSched = getDefaultFirstLastBus(slot.route, slot.service_type);
-      document.getElementById('schedule-modal-route-desc').textContent = `${slot.route} 往 ${slot.dest_tc} · ${formatCleanStopName(slot.stop_tc)}`;
-      document.getElementById('input-first-bus').value = slot.firstBus || defSched.first;
-      document.getElementById('input-last-bus').value = slot.lastBus || defSched.last;
+      descEl.textContent = `${slot.route} 往 ${slot.dest_tc} · ${formatCleanStopName(slot.stop_tc)}`;
+      firstInput.value = slot.firstBus || defSched.first;
+      lastInput.value = slot.lastBus || defSched.last;
+
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
@@ -881,10 +1238,13 @@
     function saveScheduleModal() {
       const slotIndex = state.favorites.findIndex(f => f.id === state.activeSlotId);
       if (slotIndex === -1) return;
+
       const firstVal = document.getElementById('input-first-bus').value || '05:45';
       const lastVal = document.getElementById('input-last-bus').value || '00:15';
+
       state.favorites[slotIndex].firstBus = firstVal;
       state.favorites[slotIndex].lastBus = lastVal;
+
       safeSetStorage(LS_KEYS.FAVORITES, state.favorites);
       closeScheduleModal();
       renderSlotsGrid();
@@ -898,35 +1258,55 @@
     }
 
     function manualRefreshETA() {
-      if (!state.activeSlotId) { openAddModal(); return; }
+      if (!state.activeSlotId) {
+        openAddModal();
+        return;
+      }
       state.countdown = AUTO_REFRESH_SECONDS;
       updateCountdownUI();
       fetchActiveSlotETA(false);
     }
 
+    // Fetch Live ETA from KMB Open Data API
     async function fetchActiveSlotETA(isAuto = false) {
       const slot = state.favorites.find(f => f.id === state.activeSlotId);
-      if (!slot) { renderEmptyETAState(); return; }
+      if (!slot) {
+        renderEmptyETAState();
+        return;
+      }
 
       state.etaLoading = true;
       state.etaError = null;
+
       const refreshIcon = document.getElementById('refresh-icon');
       if (refreshIcon) refreshIcon.classList.add('animate-spin-fast');
-      if (!isAuto) renderLoadingETAState();
+
+      if (!isAuto) {
+        renderLoadingETAState();
+      }
 
       try {
+        // Endpoint: /v1/transport/kmb/eta/{stop_id}/{route}/{service_type}
         const url = `${KMB_API_BASE}/eta/${encodeURIComponent(slot.stop_id)}/${encodeURIComponent(slot.route)}/${encodeURIComponent(slot.service_type)}`;
         const response = await fetch(url, { cache: 'no-store' });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
         const json = await response.json();
         const rawList = Array.isArray(json.data) ? json.data : [];
 
+        // Filter by matching direction ('I' or 'O') and valid ETA timestamp
         const filtered = rawList
           .filter(item => item.dir === slot.bound && item.eta)
           .sort((a, b) => new Date(a.eta).getTime() - new Date(b.eta).getTime())
           .slice(0, 3);
 
-        const lastBusEntry = filtered.find(item => item.rmk_tc && (item.rmk_tc.includes('尾班') || item.rmk_tc.includes('最後')));
+        // If live ETA remark explicitly indicates last bus departure (尾班車 / 最後班次), sync lastBus time
+        const lastBusEntry = filtered.find(
+          item => item.rmk_tc && (item.rmk_tc.includes('尾班') || item.rmk_tc.includes('最後'))
+        );
         if (lastBusEntry && lastBusEntry.eta) {
           const parsedLast = parseEtaTiming(lastBusEntry.eta);
           const idx = state.favorites.findIndex(f => f.id === slot.id);
@@ -941,16 +1321,31 @@
         state.etaData = filtered;
         state.lastUpdated = new Date();
         state.countdown = AUTO_REFRESH_SECONDS;
+
         const updatedBadge = document.getElementById('last-updated-badge');
-        if (updatedBadge && state.lastUpdated) updatedBadge.textContent = state.lastUpdated.toTimeString().slice(0, 8);
+        if (updatedBadge && state.lastUpdated) {
+          updatedBadge.textContent = state.lastUpdated.toTimeString().slice(0, 8);
+        }
+
         renderETAList();
       } catch (err) {
+        // fetch() rejects with TypeError when the network cannot be reached
+        if (navigator.onLine === false || err instanceof TypeError) {
+          state.etaData = [];
+          state.countdown = AUTO_REFRESH_SECONDS;
+          renderOfflineETAState();
+          return;
+        }
+        console.warn('ETA API unreachable, switching to simulated KMB ETA schedule:', err.message || err);
         state.offlineDemoMode = true;
         state.etaData = generateSimulatedETAs(slot);
         state.lastUpdated = new Date();
         state.countdown = AUTO_REFRESH_SECONDS;
+
         const updatedBadge = document.getElementById('last-updated-badge');
-        if (updatedBadge && state.lastUpdated) updatedBadge.textContent = `${state.lastUpdated.toTimeString().slice(0, 8)} 模擬`;
+        if (updatedBadge && state.lastUpdated) {
+          updatedBadge.textContent = `${state.lastUpdated.toTimeString().slice(0, 8)} 模擬`;
+        }
         renderETAList();
       } finally {
         state.etaLoading = false;
@@ -959,27 +1354,60 @@
       }
     }
 
+    // Shown when the device has no network connection
+    function renderOfflineETAState() {
+      const badge = document.getElementById('last-updated-badge');
+      if (badge) badge.textContent = '離線';
+      const body = document.getElementById('eta-body');
+      if (!body) return;
+      body.innerHTML = `
+        <div class="flex-1 flex flex-col items-center justify-center text-center px-4 py-3 bg-slate-900/50 rounded-xl border border-slate-700/60">
+          <div class="text-base font-extrabold text-amber-400">未能連接網絡</div>
+          <div class="text-xs text-slate-300 mt-1">恢復網絡後會自動更新到站時間</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">No connection. Live arrival times need the network.</div>
+          <button type="button" onclick="manualRefreshETA()" class="mt-3 min-h-[40px] px-4 rounded-xl bg-slate-800 text-xs font-bold text-slate-200 border border-slate-600 active:scale-95">重試 Retry</button>
+        </div>`;
+    }
+
+    // Calculate Minutes Left & Exact Clock Time (HH:MM)
     function parseEtaTiming(etaIsoString) {
       const etaDate = new Date(etaIsoString);
-      const diffMins = Math.floor((etaDate.getTime() - Date.now()) / 60000);
+      const now = new Date();
+      const diffMs = etaDate.getTime() - now.getTime();
+      const diffMins = Math.floor(diffMs / 60000);
+
+      const hh = String(etaDate.getHours()).padStart(2, '0');
+      const mm = String(etaDate.getMinutes()).padStart(2, '0');
+      const clockTime = `${hh}:${mm}`;
+
       return {
-        clockTime: `${String(etaDate.getHours()).padStart(2, '0')}:${String(etaDate.getMinutes()).padStart(2, '0')}`,
+        clockTime,
         minsLeft: diffMins
       };
     }
 
+    // Render the 3 Upcoming Buses (1 Hero Card + 2 Upcoming Rows)
     function renderETAList() {
       const body = document.getElementById('eta-body');
       if (!body) return;
+
       if (!state.etaData || state.etaData.length === 0) {
         body.innerHTML = `
           <div class="flex-1 flex flex-col items-center justify-center text-center px-4 py-3 bg-slate-900/50 rounded-xl border border-slate-700/60">
             <div class="w-11 h-11 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center mb-2 text-amber-400">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
             </div>
             <div class="text-base font-extrabold text-slate-100">尾班車已過 / 暫無班次</div>
             <div class="text-xs text-slate-400 mt-1">No scheduled departures available right now</div>
-            <button type="button" onclick="manualRefreshETA()" class="mt-3 min-h-[40px] px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-600 active:scale-95">重新整理 Refresh</button>
+            <button
+              type="button"
+              onclick="manualRefreshETA()"
+              class="mt-3 min-h-[40px] px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-600 active:scale-95"
+            >
+              重新整理 Refresh
+            </button>
           </div>
         `;
         return;
@@ -990,49 +1418,72 @@
       const isArrivingNow = firstTiming.minsLeft <= 0;
       const firstMinsDisplay = isArrivingNow ? '即將到達' : `${firstTiming.minsLeft}`;
       const firstUnitDisplay = isArrivingNow ? 'Arriving' : '分鐘 min';
+      const firstRmkTc = first.rmk_tc || '實時班次';
+      const firstRmkEn = first.rmk_en || 'Live GPS';
 
       let html = `
-        <div class="flex-[1.35] min-h-0 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-rose-950/35 border-2 ${isArrivingNow ? 'border-emerald-500/80' : 'border-rose-500/70'} p-3.5 flex flex-col justify-between shadow-lg relative overflow-hidden">
+        <!-- 1ST COMING BUS: HERO CARD -->
+        <div class="flex-[1.35] min-h-0 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-rose-950/35 border-2 ${
+          isArrivingNow ? 'border-emerald-500/80' : 'border-rose-500/70'
+        } p-3.5 flex flex-col justify-between shadow-lg relative overflow-hidden">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
               <span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black tracking-wider">下一班車 NEXT</span>
               <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>
-                ${escapeHtml(first.rmk_tc || '實時班次')}
+                ${escapeHtml(firstRmkTc)}
               </span>
             </div>
-            <span class="text-[10px] text-slate-400 font-medium truncate max-w-[110px]">${escapeHtml(first.rmk_en || 'Live GPS')}</span>
+            <span class="text-[10px] text-slate-400 font-medium truncate max-w-[110px]">${escapeHtml(firstRmkEn)}</span>
           </div>
+
           <div class="flex items-baseline justify-between gap-2 my-auto py-1">
+            <!-- Big Countdown in Minutes -->
             <div class="flex items-baseline gap-1.5">
-              <span class="${isArrivingNow ? 'text-3xl sm:text-4xl text-emerald-400' : 'text-4xl sm:text-5xl text-white'} font-black tracking-tight leading-none font-mono">${firstMinsDisplay}</span>
-              <span class="text-xs sm:text-sm font-bold ${isArrivingNow ? 'text-emerald-300' : 'text-amber-400'}">${firstUnitDisplay}</span>
+              <span class="${
+                isArrivingNow ? 'text-3xl sm:text-4xl text-emerald-400' : 'text-4xl sm:text-5xl text-white'
+              } font-black tracking-tight leading-none font-mono">
+                ${firstMinsDisplay}
+              </span>
+              <span class="text-xs sm:text-sm font-bold ${
+                isArrivingNow ? 'text-emerald-300' : 'text-amber-400'
+              }">${firstUnitDisplay}</span>
             </div>
+
+            <!-- Exact Arrival Clock Time -->
             <div class="text-right">
               <div class="text-[10px] font-semibold text-slate-400">預計到站 ETA</div>
-              <div class="text-2xl sm:text-3xl font-mono font-extrabold text-amber-300 leading-tight">${firstTiming.clockTime}</div>
+              <div class="text-2xl sm:text-3xl font-mono font-extrabold text-amber-300 leading-tight">
+                ${firstTiming.clockTime}
+              </div>
             </div>
           </div>
         </div>
-        <div class="flex-1 min-h-0 flex flex-col gap-2 justify-end">
       `;
+
+      // 2ND & 3RD UPCOMING BUSES
+      html += `<div class="flex-1 min-h-0 flex flex-col gap-2 justify-end">`;
 
       for (let idx = 1; idx < 3; idx++) {
         const bus = state.etaData[idx];
         const labelSeq = idx === 1 ? '第 2 班' : '第 3 班';
+
         if (bus) {
           const timing = parseEtaTiming(bus.eta);
           const minsText = timing.minsLeft <= 0 ? '即將到達' : `${timing.minsLeft} 分鐘`;
           const minsEn = timing.minsLeft <= 0 ? 'Arriving' : `${timing.minsLeft} min`;
+          const rmk = bus.rmk_tc || '實時班次';
+
           html += `
             <div class="flex-1 min-h-[48px] px-3.5 py-2 rounded-xl bg-slate-900/80 border border-slate-700/80 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold border border-slate-700 shrink-0">${labelSeq}</span>
                 <div class="min-w-0">
                   <div class="text-sm font-mono font-extrabold text-slate-100 leading-tight">${timing.clockTime}</div>
-                  <div class="text-[10px] text-slate-400 truncate">${escapeHtml(bus.rmk_tc || '實時班次')}</div>
+                  <div class="text-[10px] text-slate-400 truncate">${escapeHtml(rmk)}</div>
                 </div>
               </div>
+
               <div class="text-right shrink-0">
                 <div class="text-base sm:text-lg font-extrabold text-emerald-400 leading-tight">${minsText}</div>
                 <div class="text-[10px] font-mono text-slate-400">${minsEn}</div>
@@ -1048,23 +1499,33 @@
           `;
         }
       }
+
       html += `</div>`;
       body.innerHTML = html;
     }
 
+    // Empty State (When 0 slots saved)
     function renderEmptyETAState() {
       const body = document.getElementById('eta-body');
       if (!body) return;
       body.innerHTML = `
         <div class="flex-1 flex flex-col items-center justify-center text-center px-5 bg-slate-900/50 rounded-2xl border border-dashed border-slate-700">
           <div class="w-12 h-12 rounded-2xl bg-rose-600/20 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-3">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
           </div>
           <h2 class="text-base font-extrabold text-white">歡迎使用九巴到站預報</h2>
           <p class="text-xs text-slate-400 mt-1 max-w-[260px] leading-relaxed">
             您可儲存最多 <span class="text-rose-400 font-bold">6 組常用路線及巴士站</span>，即時查看未來 3 班車到站時間。
           </p>
-          <button type="button" onclick="openAddModal()" class="mt-4 min-h-[46px] px-6 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-sm font-extrabold text-white shadow-lg shadow-rose-950/60 transition">+ 新增第一條路線</button>
+          <button
+            type="button"
+            onclick="openAddModal()"
+            class="mt-4 min-h-[46px] px-6 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-sm font-extrabold text-white shadow-lg shadow-rose-950/60 transition"
+          >
+            + 新增第一條路線
+          </button>
         </div>
       `;
     }
@@ -1080,6 +1541,27 @@
       `;
     }
 
+    function renderErrorETAState() {
+      const body = document.getElementById('eta-body');
+      if (!body) return;
+      body.innerHTML = `
+        <div class="flex-1 flex flex-col items-center justify-center text-center px-4 bg-slate-900/50 rounded-2xl border border-rose-900/50">
+          <div class="text-sm font-bold text-rose-400">${escapeHtml(state.etaError || '連線錯誤')}</div>
+          <button
+            type="button"
+            onclick="manualRefreshETA()"
+            class="mt-3 min-h-[42px] px-5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-extrabold text-white active:scale-95"
+          >
+            重試連線 Retry
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MODAL WIZARD: STEP 1 (ROUTE) -> STEP 2 (DIRECTION) -> STEP 3 (STOP)
+    // =========================================================================
+
     function openAddModal() {
       if (state.favorites.length >= MAX_SLOTS) {
         showToast('已達 6 條常用路線上限，請先刪除舊路線', 'warn');
@@ -1087,18 +1569,25 @@
         renderSlotsGrid();
         return;
       }
+
       const modal = document.getElementById('add-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+
       state.selectedRouteNum = '';
       state.selectedDirectionObj = null;
       state.currentRouteStops = [];
+
       const routeInput = document.getElementById('route-search-input');
       if (routeInput) routeInput.value = '';
       document.getElementById('clear-route-search-btn').classList.add('hidden');
+
       goToModalStep(1);
       renderFilteredRoutes('');
-      setTimeout(() => { if (routeInput) routeInput.focus(); }, 120);
+
+      setTimeout(() => {
+        if (routeInput) routeInput.focus();
+      }, 120);
     }
 
     function closeAddModal() {
@@ -1109,16 +1598,23 @@
 
     function goToModalStep(step) {
       state.modalStep = step;
+
       const s1 = document.getElementById('modal-step-1');
       const s2 = document.getElementById('modal-step-2');
       const s3 = document.getElementById('modal-step-3');
+
       const t1 = document.getElementById('step-tab-1');
       const t2 = document.getElementById('step-tab-2');
       const t3 = document.getElementById('step-tab-3');
       const subtitle = document.getElementById('modal-step-subtitle');
 
-      s1.classList.add('hidden'); s2.classList.add('hidden'); s3.classList.add('hidden');
-      [t1, t2, t3].forEach(tab => { tab.className = 'min-h-[34px] rounded-lg text-xs font-bold bg-slate-800 text-slate-400 transition disabled:opacity-40'; });
+      s1.classList.add('hidden');
+      s2.classList.add('hidden');
+      s3.classList.add('hidden');
+
+      [t1, t2, t3].forEach(tab => {
+        tab.className = 'min-h-[34px] rounded-lg text-xs font-bold bg-slate-800 text-slate-400 transition disabled:opacity-40';
+      });
 
       if (step === 1) {
         s1.classList.remove('hidden');
@@ -1134,7 +1630,8 @@
         subtitle.textContent = '步驟 2/3：選擇行車方向及班次類型';
       } else if (step === 3) {
         s3.classList.remove('hidden');
-        t2.disabled = false; t3.disabled = false;
+        t2.disabled = false;
+        t3.disabled = false;
         t3.className = 'min-h-[34px] rounded-lg text-xs font-bold bg-rose-600 text-white transition';
         subtitle.textContent = '步驟 3/3：點選上車巴士站';
       }
@@ -1143,8 +1640,11 @@
     function handleRouteSearchInput(val) {
       const clean = val.trim().toUpperCase();
       const clearBtn = document.getElementById('clear-route-search-btn');
-      if (clean.length > 0) clearBtn.classList.remove('hidden');
-      else clearBtn.classList.add('hidden');
+      if (clean.length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
       renderFilteredRoutes(clean);
     }
 
@@ -1163,26 +1663,49 @@
       selectRouteForDirection(routeCode);
     }
 
+    // Group & Filter Routes from KMB Directory
     function renderFilteredRoutes(query) {
       const container = document.getElementById('route-results-list');
       if (!container) return;
-      if (!state.routes || state.routes.length === 0) state.routes = [...FALLBACK_KMB_DIRECTORY.routes];
 
+      if (!state.routes || state.routes.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 text-xs text-slate-400">
+            正在載入路線列表，請稍候...
+          </div>
+        `;
+        return;
+      }
+
+      // Deduplicate by route number while showing origin <-> destination summary
       const groupedMap = new Map();
+
       for (let i = 0; i < state.routes.length; i++) {
         const r = state.routes[i];
         const rNum = r.route;
+
         if (query) {
           const matchNum = rNum.includes(query);
           const matchDest = (r.dest_tc && r.dest_tc.includes(query)) || (r.orig_tc && r.orig_tc.includes(query));
           if (!matchNum && !matchDest) continue;
         }
+
         if (!groupedMap.has(rNum)) {
-          groupedMap.set(rNum, { route: rNum, orig_tc: r.orig_tc, dest_tc: r.dest_tc, orig_en: r.orig_en, dest_en: r.dest_en, exactMatch: query && rNum === query, startsWith: query && rNum.startsWith(query) });
+          groupedMap.set(rNum, {
+            route: rNum,
+            orig_tc: r.orig_tc,
+            dest_tc: r.dest_tc,
+            orig_en: r.orig_en,
+            dest_en: r.dest_en,
+            exactMatch: query && rNum === query,
+            startsWith: query && rNum.startsWith(query)
+          });
         }
       }
 
       let results = Array.from(groupedMap.values());
+
+      // Sort exact matches first, then startsWith, then natural alphanumeric
       if (query) {
         results.sort((a, b) => {
           if (a.exactMatch !== b.exactMatch) return a.exactMatch ? -1 : 1;
@@ -1190,14 +1713,28 @@
           return a.route.localeCompare(b.route, undefined, { numeric: true });
         });
       }
+
+      // Limit DOM nodes to 60 for ultra-smooth 60fps scrolling on mobile
       const sliced = results.slice(0, 60);
 
       if (sliced.length === 0) {
         const cleanQuery = escapeHtml(query);
         container.innerHTML = `
           <div class="text-center py-6 px-3 space-y-3">
-            <div class="text-xs text-slate-400">本地列表中暫無「<span class="text-white font-bold">${cleanQuery}</span>」</div>
-            ${/^[A-Z0-9]{1,6}$/.test(query) ? `<button type="button" onclick="lookupDirectRouteFromApi('${cleanQuery}')" class="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-xs font-extrabold text-white shadow-lg shadow-rose-950/50 transition">直接向九巴/龍運資料庫查詢「${cleanQuery}」</button>` : ''}
+            <div class="text-xs text-slate-400">
+              本地列表中暫無「<span class="text-white font-bold">${cleanQuery}</span>」
+            </div>
+            ${
+              /^[A-Z0-9]{1,6}$/.test(query)
+                ? `<button
+                    type="button"
+                    onclick="lookupDirectRouteFromApi('${cleanQuery}')"
+                    class="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-xs font-extrabold text-white shadow-lg shadow-rose-950/50 transition"
+                  >
+                    直接向九巴/龍運資料庫查詢「${cleanQuery}」
+                  </button>`
+                : ''
+            }
           </div>
         `;
         return;
@@ -1206,30 +1743,63 @@
       let directSearchFooter = '';
       if (query && /^[A-Z0-9]{1,6}$/.test(query) && !sliced.some(r => r.route === query)) {
         const cleanQuery = escapeHtml(query);
-        directSearchFooter = `<button type="button" onclick="lookupDirectRouteFromApi('${cleanQuery}')" class="w-full min-h-[46px] px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/50 text-xs font-bold text-rose-300 transition mt-1">直接查詢完整路線號碼「${cleanQuery}」→</button>`;
+        directSearchFooter = `
+          <button
+            type="button"
+            onclick="lookupDirectRouteFromApi('${cleanQuery}')"
+            class="w-full min-h-[46px] px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/50 text-xs font-bold text-rose-300 transition mt-1"
+          >
+            直接查詢完整路線號碼「${cleanQuery}」→
+          </button>
+        `;
       }
 
-      container.innerHTML = sliced.map(item => `
-        <button type="button" onclick="selectRouteForDirection('${escapeHtml(item.route)}')" class="w-full min-h-[52px] px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 active:scale-[0.99] border border-slate-700/80 flex items-center justify-between gap-2.5 text-left transition">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="min-w-[56px] px-2 py-1 rounded-lg bg-rose-600/20 border border-rose-500/40 text-rose-400 font-black text-sm text-center shrink-0">${escapeHtml(item.route)}</span>
-            <div class="min-w-0">
-              <div class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(item.orig_tc)} <span class="text-rose-400 mx-0.5">⇄</span> ${escapeHtml(item.dest_tc)}</div>
-              <div class="text-[10px] text-slate-400 truncate">${escapeHtml(item.orig_en)} - ${escapeHtml(item.dest_en)}</div>
+      container.innerHTML =
+        sliced
+          .map(
+            item => `
+          <button
+            type="button"
+            onclick="selectRouteForDirection('${escapeHtml(item.route)}')"
+            class="w-full min-h-[52px] px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 active:scale-[0.99] border border-slate-700/80 flex items-center justify-between gap-2.5 text-left transition"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="min-w-[56px] px-2 py-1 rounded-lg bg-rose-600/20 border border-rose-500/40 text-rose-400 font-black text-sm text-center shrink-0">
+                ${escapeHtml(item.route)}
+              </span>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-white truncate">
+                  ${escapeHtml(item.orig_tc)} <span class="text-rose-400 mx-0.5">⇄</span> ${escapeHtml(item.dest_tc)}
+                </div>
+                <div class="text-[10px] text-slate-400 truncate">
+                  ${escapeHtml(item.orig_en)} - ${escapeHtml(item.dest_en)}
+                </div>
+              </div>
             </div>
-          </div>
-          <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
-        </button>
-      `).join('') + directSearchFooter;
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        `
+          )
+          .join('') + directSearchFooter;
     }
 
+    // Direct KMB/Long Win API Lookup for any route number not yet in local directory (e.g., NA40, NA41, NA43, NA47)
     async function lookupDirectRouteFromApi(routeNum) {
       const cleanRoute = String(routeNum || '').trim().toUpperCase();
       if (!cleanRoute) return;
+
       const container = document.getElementById('route-results-list');
       if (container) {
-        container.innerHTML = `<div class="flex flex-col items-center justify-center py-8 gap-2"><div class="w-6 h-6 border-3 border-rose-500 border-t-transparent rounded-full animate-spin"></div><span class="text-xs text-slate-300">正在向九巴/龍運伺服器查詢 ${escapeHtml(cleanRoute)}...</span></div>`;
+        container.innerHTML = `
+          <div class="flex flex-col items-center justify-center py-8 gap-2">
+            <div class="w-6 h-6 border-3 border-rose-500 border-t-transparent rounded-full animate-spin"></div>
+            <span class="text-xs text-slate-300">正在向九巴/龍運伺服器查詢 ${escapeHtml(cleanRoute)}...</span>
+          </div>
+        `;
       }
+
       try {
         const probes = [
           fetch(`${KMB_API_BASE}/route/${encodeURIComponent(cleanRoute)}/outbound/1`),
@@ -1239,80 +1809,130 @@
         ];
         const responses = await Promise.allSettled(probes);
         const foundVariants = [];
+
         for (const resItem of responses) {
           if (resItem.status === 'fulfilled' && resItem.value.ok) {
             const json = await resItem.value.json();
-            if (json && json.data && json.data.route) foundVariants.push(json.data);
+            if (json && json.data && json.data.route) {
+              foundVariants.push(json.data);
+            }
           }
         }
+
         if (foundVariants.length > 0) {
+          // Merge into state.routes so it stays cached for this session
           foundVariants.forEach(v => {
-            if (!state.routes.some(r => r.route === v.route && r.bound === v.bound && String(r.service_type) === String(v.service_type))) state.routes.push(v);
+            const exists = state.routes.some(
+              r => r.route === v.route && r.bound === v.bound && String(r.service_type) === String(v.service_type)
+            );
+            if (!exists) state.routes.push(v);
           });
           selectRouteForDirection(cleanRoute);
           return;
         }
-      } catch (e) {}
+      } catch (e) {
+        // Network blocked or route does not exist
+      }
+
       showToast(`找不到路線 ${cleanRoute}，請檢查號碼`, 'warn');
       renderFilteredRoutes(cleanRoute);
     }
 
+    // Step 2: Show All Directions & Service Types for Selected Route
     function selectRouteForDirection(routeNum) {
-      const targetRoute = String(routeNum || '').trim().toUpperCase();
-      state.selectedRouteNum = targetRoute;
-      document.getElementById('modal-selected-route-badge').textContent = targetRoute;
-      let matchingVariants = state.routes.filter(r => String(r.route || '').toUpperCase() === targetRoute);
-      if (!matchingVariants.length) matchingVariants = FALLBACK_KMB_DIRECTORY.routes.filter(r => r.route === targetRoute);
-      const container = document.getElementById('direction-options-list');
-      if (!matchingVariants.length) { showToast('找不到該路線方向資料，請嘗試直接查詢', 'error'); return; }
+      state.selectedRouteNum = routeNum;
+      document.getElementById('modal-selected-route-badge').textContent = routeNum;
 
-      container.innerHTML = matchingVariants.map((variant, idx) => {
-        const isNormalService = String(variant.service_type) === '1';
-        const badgeLabel = isNormalService ? '常規路線' : `特別班次 (${variant.service_type})`;
-        return `
-          <button type="button" onclick="selectDirectionAndLoadStops(${idx})" class="w-full min-h-[68px] p-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700/90 active:scale-[0.99] border border-slate-700 hover:border-rose-500/60 text-left transition flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 mb-1">
-                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isNormalService ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}">${badgeLabel}</span>
-                <span class="text-[10px] text-slate-400">由 ${escapeHtml(variant.orig_tc)} 開出</span>
+      const matchingVariants = state.routes.filter(r => r.route === routeNum);
+      const container = document.getElementById('direction-options-list');
+
+      if (!matchingVariants.length) {
+        showToast('找不到該路線方向資料', 'error');
+        return;
+      }
+
+      container.innerHTML = matchingVariants
+        .map((variant, idx) => {
+          const isNormalService = String(variant.service_type) === '1';
+          const badgeLabel = isNormalService ? '常規路線' : `特別班次 (${variant.service_type})`;
+
+          return `
+            <button
+              type="button"
+              onclick="selectDirectionAndLoadStops(${idx})"
+              class="w-full min-h-[68px] p-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700/90 active:scale-[0.99] border border-slate-700 hover:border-rose-500/60 text-left transition flex items-center justify-between gap-3"
+            >
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold ${
+                    isNormalService
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                      : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                  }">${badgeLabel}</span>
+                  <span class="text-[10px] text-slate-400">由 ${escapeHtml(variant.orig_tc)} 開出</span>
+                </div>
+                <div class="text-base font-extrabold text-white truncate">
+                  往 ${escapeHtml(variant.dest_tc)}
+                </div>
+                <div class="text-[11px] text-slate-400 truncate uppercase">
+                  TO ${escapeHtml(variant.dest_en)}
+                </div>
               </div>
-              <div class="text-base font-extrabold text-white truncate">往 ${escapeHtml(variant.dest_tc)}</div>
-              <div class="text-[11px] text-slate-400 truncate uppercase">TO ${escapeHtml(variant.dest_en)}</div>
-            </div>
-            <div class="w-9 h-9 rounded-xl bg-rose-600/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shrink-0">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
-            </div>
-          </button>
-        `;
-      }).join('');
+
+              <div class="w-9 h-9 rounded-xl bg-rose-600/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+
+      // Store variants temporarily on state for index lookup
       state._tempRouteVariants = matchingVariants;
       goToModalStep(2);
     }
 
+    // Step 3: Fetch Ordered Stops for Selected Route + Direction + Service Type
     async function selectDirectionAndLoadStops(variantIndex) {
-      const variant = (state._tempRouteVariants || [])[variantIndex];
-      if (!variant) { showToast('請重新選擇行車方向', 'warn'); goToModalStep(2); return; }
+      const variant = state._tempRouteVariants[variantIndex];
+      if (!variant) return;
+
       state.selectedDirectionObj = variant;
       document.getElementById('modal-step3-route').textContent = variant.route;
       document.getElementById('modal-step3-dest').textContent = `往 ${variant.dest_tc}`;
       document.getElementById('stop-filter-input').value = '';
+
       goToModalStep(3);
 
       const listEl = document.getElementById('stop-results-list');
-      listEl.innerHTML = `<div class="flex flex-col items-center justify-center py-10 gap-2"><div class="w-7 h-7 border-3 border-rose-500 border-t-transparent rounded-full animate-spin"></div><span class="text-xs text-slate-400">正在載入沿途巴士站列表...</span></div>`;
+      listEl.innerHTML = `
+        <div class="flex flex-col items-center justify-center py-10 gap-2">
+          <div class="w-7 h-7 border-3 border-rose-500 border-t-transparent rounded-full animate-spin"></div>
+          <span class="text-xs text-slate-400">正在載入沿途巴士站列表...</span>
+        </div>
+      `;
 
       try {
         const dirParam = variant.bound === 'O' ? 'outbound' : 'inbound';
         const url = `${KMB_API_BASE}/route-stop/${encodeURIComponent(variant.route)}/${dirParam}/${encodeURIComponent(variant.service_type)}`;
         const res = await fetch(url);
         if (!res.ok) throw new Error('Route-stop fetch failed');
+
         const json = await res.json();
         const rawStops = Array.isArray(json.data) ? json.data : [];
-        if (rawStops.length === 0) throw new Error('Empty route-stop list');
 
-        const missingIds = rawStops.map(item => item.stop).filter(id => !state.stopsMap[id] || isRawStopIdString(state.stopsMap[id].tc, id));
-        if (missingIds.length > 0) await Promise.all(missingIds.map(id => fetchSingleStopInfo(id)));
+        // If stopsMap doesn't have these stop IDs yet, fetch them individually in parallel
+        const missingIds = rawStops
+          .map(item => item.stop)
+          .filter(id => !state.stopsMap[id] || isRawStopIdString(state.stopsMap[id].tc, id));
 
+        if (missingIds.length > 0) {
+          await Promise.all(missingIds.map(id => fetchSingleStopInfo(id)));
+        }
+
+        // Map stop IDs to human-readable TC/EN names (never show raw 16-char hex ID)
         const mappedStops = rawStops.map((item, idx) => {
           const info = state.stopsMap[item.stop];
           const hasValidName = info && info.tc && !isRawStopIdString(info.tc, item.stop);
@@ -1323,13 +1943,20 @@
             stop_en: hasValidName ? (info.en || '') : `Stop #${item.seq || (idx + 1)}`
           };
         });
+
         state.currentRouteStops = mappedStops;
         renderOrderedStops(mappedStops);
       } catch (err) {
+        console.warn('Route-stop API unreachable, loading built-in stop sequence:', err.message || err);
         const fallbackIds = generateFallbackStopIds(variant.route, variant.bound, variant.service_type);
         const mappedStops = fallbackIds.map((stopId, idx) => {
           const info = state.stopsMap[stopId] || { tc: `巴士站 ${stopId}`, en: stopId };
-          return { seq: idx + 1, stop_id: stopId, stop_tc: info.tc, stop_en: info.en };
+          return {
+            seq: idx + 1,
+            stop_id: stopId,
+            stop_tc: info.tc,
+            stop_en: info.en
+          };
         });
         state.currentRouteStops = mappedStops;
         renderOrderedStops(mappedStops);
@@ -1338,37 +1965,75 @@
 
     function filterStopList(keyword) {
       const q = keyword.trim().toLowerCase();
-      if (!q) { renderOrderedStops(state.currentRouteStops); return; }
-      renderOrderedStops(state.currentRouteStops.filter(s => s.stop_tc.toLowerCase().includes(q) || s.stop_en.toLowerCase().includes(q)));
+      if (!q) {
+        renderOrderedStops(state.currentRouteStops);
+        return;
+      }
+      const filtered = state.currentRouteStops.filter(
+        s => s.stop_tc.toLowerCase().includes(q) || s.stop_en.toLowerCase().includes(q)
+      );
+      renderOrderedStops(filtered);
     }
 
     function renderOrderedStops(stopsArray) {
       const listEl = document.getElementById('stop-results-list');
       if (!listEl) return;
+
       if (!stopsArray || stopsArray.length === 0) {
-        listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">找不到相符的巴士站</div>`;
+        listEl.innerHTML = `
+          <div class="text-center py-8 text-xs text-slate-400">
+            找不到相符的巴士站
+          </div>
+        `;
         return;
       }
-      listEl.innerHTML = stopsArray.map(s => `
-        <button type="button" onclick="saveRouteAndStopSlot('${escapeHtml(s.stop_id)}')" class="w-full min-h-[54px] px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-[0.99] border border-slate-700/80 hover:border-rose-500/60 flex items-center justify-between gap-2.5 text-left transition">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-6 h-6 rounded-full bg-slate-700 text-slate-200 font-mono text-xs font-bold flex items-center justify-center shrink-0">${escapeHtml(String(s.seq))}</span>
-            <div class="min-w-0">
-              <div class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(formatCleanStopName(s.stop_tc, s.stop_id))}</div>
-              <div class="text-[10px] text-slate-400 truncate">${escapeHtml(s.stop_en ? formatCleanStopName(s.stop_en, s.stop_id) : `第 ${s.seq} 站`)}</div>
+
+      listEl.innerHTML = stopsArray
+        .map(
+          s => `
+          <button
+            type="button"
+            onclick="saveRouteAndStopSlot('${escapeHtml(s.stop_id)}')"
+            class="w-full min-h-[54px] px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-[0.99] border border-slate-700/80 hover:border-rose-500/60 flex items-center justify-between gap-2.5 text-left transition"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-6 h-6 rounded-full bg-slate-700 text-slate-200 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                ${escapeHtml(String(s.seq))}
+              </span>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-white truncate">
+                  ${escapeHtml(formatCleanStopName(s.stop_tc, s.stop_id))}
+                </div>
+                <div class="text-[10px] text-slate-400 truncate">
+                  ${escapeHtml(s.stop_en ? formatCleanStopName(s.stop_en, s.stop_id) : `第 ${s.seq} 站`)}
+                </div>
+              </div>
             </div>
-          </div>
-          <span class="px-2.5 py-1 rounded-lg bg-rose-600/20 text-rose-400 text-[11px] font-bold border border-rose-500/30 shrink-0">選擇</span>
-        </button>
-      `).join('');
+            <span class="px-2.5 py-1 rounded-lg bg-rose-600/20 text-rose-400 text-[11px] font-bold border border-rose-500/30 shrink-0">
+              選擇
+            </span>
+          </button>
+        `
+        )
+        .join('');
     }
 
+    // Save Selected Route + Stop to Favorite Slots (Max 6)
     function saveRouteAndStopSlot(stopId) {
       const variant = state.selectedDirectionObj;
       const stopObj = state.currentRouteStops.find(s => s.stop_id === stopId);
+
       if (!variant || !stopObj) return;
 
-      const duplicate = state.favorites.find(f => f.route === variant.route && f.bound === variant.bound && String(f.service_type) === String(variant.service_type) && f.stop_id === stopObj.stop_id);
+      // Check if exact same route + bound + service_type + stop_id already exists
+      const duplicate = state.favorites.find(
+        f =>
+          f.route === variant.route &&
+          f.bound === variant.bound &&
+          String(f.service_type) === String(variant.service_type) &&
+          f.stop_id === stopObj.stop_id
+      );
+
       if (duplicate) {
         state.activeSlotId = duplicate.id;
         safeSetStorage(LS_KEYS.ACTIVE_ID, duplicate.id);
@@ -1379,9 +2044,14 @@
         showToast('此路線車站已在常用列表中，已為您切換', 'success');
         return;
       }
-      if (state.favorites.length >= MAX_SLOTS) { showToast('已達 6 組路線上限', 'warn'); return; }
+
+      if (state.favorites.length >= MAX_SLOTS) {
+        showToast('已達 6 組路線上限', 'warn');
+        return;
+      }
 
       const defaultSched = getDefaultFirstLastBus(variant.route, variant.service_type);
+
       const newSlot = {
         id: `${variant.route}_${variant.bound}_${variant.service_type}_${stopObj.stop_id}_${Date.now()}`,
         route: variant.route,
@@ -1402,25 +2072,45 @@
       state.favorites.push(newSlot);
       state.activeSlotId = newSlot.id;
       state.editMode = false;
+
       safeSetStorage(LS_KEYS.FAVORITES, state.favorites);
       safeSetStorage(LS_KEYS.ACTIVE_ID, newSlot.id);
+
       closeAddModal();
       renderSlotsGrid();
       renderActiveRouteHeader();
       fetchActiveSlotETA();
+
       showToast(`已新增 ${newSlot.route} · ${formatCleanStopName(newSlot.stop_tc)}`, 'success');
     }
 
+    // HTML Sanitizer Helper
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
-      return String(str).replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"').replace(/'/g, ''');
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
     }
 
-    if (document.readyState === 'loading') {
-      window.addEventListener('DOMContentLoaded', initApp);
-    } else {
-      initApp();
-    }
+    // Boot App on Load
+    window.addEventListener('DOMContentLoaded', initApp);
+
+    window.addEventListener('offline', () => {
+      showToast('網絡已中斷', 'warn');
+      if (state.activeSlotId) fetchActiveSlotETA(false);
+    });
+    window.addEventListener('online', async () => {
+      showToast('網絡已恢復');
+      state.offlineDemoMode = false;
+      if (state.activeSlotId) fetchActiveSlotETA(false);
+      await loadKmbDirectoryData();
+      repairSavedFavoriteStopNames();
+    });
   </script>
+  <script src="./version.js"></script>
+  <script src="./pwa.js"></script>
 </body>
 </html>
